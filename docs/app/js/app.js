@@ -1971,7 +1971,11 @@
 
     // Outline Navigator
     btnOutline.addEventListener('click', toggleOutline);
-    btnCloseOutline.addEventListener('click', () => outlineDrawer.classList.add('hidden'));
+    btnCloseOutline.addEventListener('click', () => {
+      outlineDrawer.classList.add('hidden');
+      if (btnOutline) btnOutline.classList.remove('active');
+      if (btnTabOutline) btnTabOutline.classList.remove('active');
+    });
 
     // Goal Tracker & Sprint Timer
     metaGoal.addEventListener('click', openGoalModal);
@@ -2916,17 +2920,24 @@
     if (splitMode) {
       previewMode = false;
       btnPreview.classList.remove('active');
+      if (btnTabReadingMode) btnTabReadingMode.classList.remove('active');
       editorBodyWrap.classList.add('split-mode', 'split-view');
+      if (editorArea) editorArea.classList.add('split-active');
       noteBody.classList.remove('hidden');
       notePreview.classList.remove('hidden');
       notePreview.innerHTML = Markdown.render(noteBody.value);
       btnSplit.classList.add('active');
+      if (btnTabSplit) btnTabSplit.classList.add('active');
+      if (sbMode) sbMode.textContent = 'Split View';
       adjustNoteBodyHeight();
       toast('Live Split-View enabled', 'info');
     } else {
       editorBodyWrap.classList.remove('split-mode', 'split-view');
+      if (editorArea) editorArea.classList.remove('split-active');
       notePreview.classList.add('hidden');
       btnSplit.classList.remove('active');
+      if (btnTabSplit) btnTabSplit.classList.remove('active');
+      if (sbMode) sbMode.textContent = previewMode ? 'Reading View' : 'Live Preview';
       adjustNoteBodyHeight();
       toast('Split-View closed', 'info');
     }
@@ -2936,8 +2947,10 @@
   function togglePreview() {
     if (splitMode) {
       editorBodyWrap.classList.remove('split-mode', 'split-view');
+      if (editorArea) editorArea.classList.remove('split-active');
       splitMode = false;
       btnSplit.classList.remove('active');
+      if (btnTabSplit) btnTabSplit.classList.remove('active');
     }
     previewMode = !previewMode;
     if (previewMode) {
@@ -2945,11 +2958,15 @@
       noteBody.classList.add('hidden');
       notePreview.classList.remove('hidden');
       btnPreview.classList.add('active');
+      if (btnTabReadingMode) btnTabReadingMode.classList.add('active');
+      if (sbMode) sbMode.textContent = 'Reading View';
       adjustNoteBodyHeight();
     } else {
       noteBody.classList.remove('hidden');
       notePreview.classList.add('hidden');
       btnPreview.classList.remove('active');
+      if (btnTabReadingMode) btnTabReadingMode.classList.remove('active');
+      if (sbMode) sbMode.textContent = 'Live Preview';
       adjustNoteBodyHeight();
     }
   }
@@ -2960,8 +2977,10 @@
     if (!outlineDrawer.classList.contains('hidden')) {
       renderOutline();
       btnOutline.classList.add('active');
+      if (btnTabOutline) btnTabOutline.classList.add('active');
     } else {
       btnOutline.classList.remove('active');
+      if (btnTabOutline) btnTabOutline.classList.remove('active');
     }
   }
 
@@ -4564,6 +4583,26 @@
         mapLayersPanel.classList.add('hidden');
         return true;
       }
+      if (mapTutorialModal && !mapTutorialModal.classList.contains('hidden')) {
+        mapTutorialModal.classList.add('hidden');
+        return true;
+      }
+      if (mapRegionDetailModal && !mapRegionDetailModal.classList.contains('hidden')) {
+        mapRegionDetailModal.classList.add('hidden');
+        return true;
+      }
+      if (mapRegionModal && !mapRegionModal.classList.contains('hidden')) {
+        mapRegionModal.classList.add('hidden');
+        isMapRegionDrawingMode = false;
+        currentMapRegionPoints = [];
+        updateMapRegionDrawingUI();
+        if (typeof renderMapRegions === 'function') renderMapRegions();
+        return true;
+      }
+      if (mapPinModal && !mapPinModal.classList.contains('hidden')) {
+        mapPinModal.classList.add('hidden');
+        return true;
+      }
       if (isMapRegionDrawingMode) {
         isMapRegionDrawingMode = false;
         currentMapRegionPoints = [];
@@ -4579,22 +4618,6 @@
       if (isMapPlacementMode) {
         isMapPlacementMode = false;
         updateMapPlacementUI();
-        return true;
-      }
-      if (mapTutorialModal && !mapTutorialModal.classList.contains('hidden')) {
-        mapTutorialModal.classList.add('hidden');
-        return true;
-      }
-      if (mapRegionDetailModal && !mapRegionDetailModal.classList.contains('hidden')) {
-        mapRegionDetailModal.classList.add('hidden');
-        return true;
-      }
-      if (mapRegionModal && !mapRegionModal.classList.contains('hidden')) {
-        mapRegionModal.classList.add('hidden');
-        return true;
-      }
-      if (mapPinModal && !mapPinModal.classList.contains('hidden')) {
-        mapPinModal.classList.add('hidden');
         return true;
       }
       closeMapView();
@@ -7161,7 +7184,7 @@
     const curMap = (Storage.getMap ? Storage.getMap(activeMapId) : null) || {};
     const shape = curMap.shape || (Storage.getMapShape ? Storage.getMapShape() : 'landscape') || 'landscape';
     if (typeof setMapCanvasShape === 'function') {
-      setMapCanvasShape(shape, curMap.width, curMap.height, curMap.boundaryShape);
+      setMapCanvasShape(shape, curMap.width, curMap.height, curMap.boundaryShape, { skipLayerResize: true });
     }
     if (mapShapeSelect) {
       mapShapeSelect.value = shape;
@@ -7332,9 +7355,26 @@
       console.warn('Atlas map not found:', targetMapId);
       return;
     }
+    if (typeof studioPolygonPoints !== 'undefined' && Array.isArray(studioPolygonPoints) && studioPolygonPoints.length > 0) {
+      studioPolygonPoints = [];
+      if (typeof renderCompositeLayers === 'function') renderCompositeLayers();
+    }
     if (isMapStudioActive && typeof persistStudioDrawing === 'function') {
       persistStudioDrawing();
     }
+
+    isMapPlacementMode = false;
+    isMapRegionDrawingMode = false;
+    currentMapRegionPoints = [];
+    updateMapPlacementUI();
+    updateMapRegionDrawingUI();
+    if (mapPinPreview) {
+      mapPinPreview.classList.add('hidden');
+      mapPinPreview.style.display = 'none';
+    }
+    if (mapRegionModal) mapRegionModal.classList.add('hidden');
+    if (mapRegionDetailModal) mapRegionDetailModal.classList.add('hidden');
+    if (mapPinModal) mapPinModal.classList.add('hidden');
 
     if (Storage.setActiveMapId) {
       Storage.setActiveMapId(targetMapId);
@@ -7343,7 +7383,7 @@
     const curMap = (Storage.getMap ? Storage.getMap(targetMapId) : null) || {};
     const shape = curMap.shape || 'landscape';
     if (typeof setMapCanvasShape === 'function') {
-      setMapCanvasShape(shape, curMap.width, curMap.height, curMap.boundaryShape);
+      setMapCanvasShape(shape, curMap.width, curMap.height, curMap.boundaryShape, { skipLayerResize: true });
     }
     if (mapShapeSelect) {
       mapShapeSelect.value = shape;
@@ -8154,18 +8194,17 @@
     if (isMapStudioActive) {
       if (e.button === 1 || e.spaceKey || isSpacePressed) {
         isMapPanning = true;
-        mapPanStart = { x: e.clientX - mapCamera.x, y: e.clientY - mapCamera.y };
+        mapPanStart = { x: (e.clientX || 0) - mapCamera.x, y: (e.clientY || 0) - mapCamera.y };
         if (mapViewport) mapViewport.classList.add('panning');
       }
       return;
     }
-    if (e.button !== undefined && e.button !== 0) return;
-    if (isMapPlacementMode || isMapRegionDrawingMode) {
-      return;
-    }
+    if (e.button !== undefined && e.button !== 0 && e.button !== 1) return;
     isMapPanning = true;
-    mapPanStart = { x: e.clientX - mapCamera.x, y: e.clientY - mapCamera.y };
-    if (mapViewport) mapViewport.classList.add('panning');
+    mapPanStart = { x: (e.clientX || 0) - mapCamera.x, y: (e.clientY || 0) - mapCamera.y };
+    if (mapViewport && !isMapPlacementMode && !isMapRegionDrawingMode) {
+      mapViewport.classList.add('panning');
+    }
   }
 
   function onMapMouseMove(e) {
@@ -8196,10 +8235,13 @@
     if (isMapPanning) {
       if (Math.hypot((e.clientX || 0) - mapPanOriginClient.x, (e.clientY || 0) - mapPanOriginClient.y) > 4) {
         mapPanDidMove = true;
+        if (mapViewport) mapViewport.classList.add('panning');
       }
-      mapCamera.x = e.clientX - mapPanStart.x;
-      mapCamera.y = e.clientY - mapPanStart.y;
-      applyMapTransform();
+      if (mapPanDidMove || (!isMapPlacementMode && !isMapRegionDrawingMode)) {
+        mapCamera.x = (e.clientX || 0) - mapPanStart.x;
+        mapCamera.y = (e.clientY || 0) - mapPanStart.y;
+        applyMapTransform();
+      }
     }
 
     if (mapStage && mapCoordsIndicator && mapStage.getBoundingClientRect) {
@@ -9891,7 +9933,7 @@
     renderMapRegions();
   }
 
-  function setMapCanvasShape(shape, customW, customH, boundaryFrame) {
+  function setMapCanvasShape(shape, customW, customH, boundaryFrame, options = {}) {
     if (!mapStage) return;
     const validShapes = ['landscape', 'square', 'vertical', 'oval', 'ultrawide', 'parchment', 'custom'];
     const validShape = validShapes.includes(shape) ? shape : 'landscape';
@@ -9951,6 +9993,14 @@
     }
     if (mapRegionsSvg && typeof mapRegionsSvg.setAttribute === 'function') {
       mapRegionsSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    }
+
+    if (options && options.skipLayerResize) {
+      if (mapPaintCanvas) {
+        mapPaintCanvas.width = w;
+        mapPaintCanvas.height = h;
+      }
+      return;
     }
 
     if (typeof resizeDrawingCanvas === 'function') {
@@ -10240,6 +10290,9 @@
     const curMap = (Storage.getMap ? Storage.getMap() : null) || {};
 
     mapStudioLayers = [];
+    studioUndoStack = [];
+    studioRedoStack = [];
+    studioPolygonPoints = [];
 
     if (Array.isArray(curMap.layers) && curMap.layers.length > 0) {
       curMap.layers.forEach((l, idx) => {
@@ -11825,11 +11878,9 @@
       }
       if (isMapRegionDrawingMode) {
         isMapRegionDrawingMode = false;
-        if (btnMapDrawRegion) {
-          btnMapDrawRegion.classList.remove('active', 'btn-primary');
-          btnMapDrawRegion.classList.add('btn-ghost');
-          btnMapDrawRegion.textContent = 'Draw Region';
-        }
+        currentMapRegionPoints = [];
+        updateMapRegionDrawingUI();
+        renderMapRegions();
       }
 
       if (btnMapPaintMode) {
@@ -12167,6 +12218,11 @@
       initMapLayers();
     }
     saveUndoSnapshot();
+
+    if (Storage.clearCustomMapImage) {
+      Storage.clearCustomMapImage();
+    }
+    clearMapImageElement();
 
     const layer = getActiveStudioLayer();
     if (!layer || !layer.canvas || typeof layer.canvas.getContext !== 'function') return;

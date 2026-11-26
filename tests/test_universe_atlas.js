@@ -660,4 +660,45 @@ elementsMap['btn-map-export-png'].click();
 // Confirm planet map pins and regions were isolated
 console.log('✓ Export Map to PNG isolated to active map realm');
 
+// 3.11 Multi-Realm Layer & Undo Stack Isolation Across Different Canvas Shapes
+global.window.switchAtlasMap(planetMap.id); // landscape 1600x1000
+global.window.resetAllMapLayers();
+global.window.addNewMapLayer('Planet Mountains Layer');
+const planetDataWithLayers = Storage.getMap(planetMap.id);
+assert.strictEqual(planetDataWithLayers.layers.length, 2, 'Planet map should have 2 layers after addNewMapLayer');
+assert.strictEqual(planetDataWithLayers.layers[1].name, 'Planet Mountains Layer');
+assert.strictEqual(elementsMap['btn-studio-undo'].disabled, false, 'Undo button should be enabled on planet map after adding layer');
+
+// Ensure starSystemMap starts with 0 layers and square (1200x1200) shape
+Storage.saveMap({ shape: 'square', width: 1200, height: 1200, drawingData: null, layers: [] }, starSystemMap.id);
+
+// Switch from planetMap (1600x1000) to starSystemMap (1200x1200)
+global.window.switchAtlasMap(starSystemMap.id);
+const starSysDataAfterSwitch = Storage.getMap(starSystemMap.id);
+assert.strictEqual(
+  starSysDataAfterSwitch.layers.some(l => l.name === 'Planet Mountains Layer'),
+  false,
+  'Switching from 1600x1000 planet to 1200x1200 star system must NOT leak planet layers into star system storage'
+);
+assert.strictEqual(
+  elementsMap['btn-studio-undo'].disabled,
+  true,
+  'Switching realms must clear studioUndoStack so previous realm undo history cannot overwrite active realm'
+);
+global.window.undoStudioStroke();
+assert.strictEqual(
+  Storage.getMap(starSystemMap.id).layers.some(l => l.name === 'Planet Mountains Layer'),
+  false,
+  'undoStudioStroke() after realm switch must not restore previous realm layers onto active realm'
+);
+
+// Switch back to planetMap and confirm its layers are still intact
+global.window.switchAtlasMap(planetMap.id);
+assert.strictEqual(
+  Storage.getMap(planetMap.id).layers.some(l => l.name === 'Planet Mountains Layer'),
+  true,
+  'Returning to planet map preserves its own saved layers'
+);
+console.log('✓ Multi-realm layer & undo stack isolation across different canvas dimensions verified');
+
 console.log('\n=== ALL LORD SPEY UNIVERSE ATLAS & ANIMATED THEMES TESTS PASSED (100%) ===\n');

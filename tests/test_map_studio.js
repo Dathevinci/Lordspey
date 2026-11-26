@@ -961,4 +961,46 @@ assert(broadcastPayload && broadcastPayload.tag_name, 'broadcastLordSpeyUpdate m
 assert(Array.isArray(broadcastPayload.assets) && broadcastPayload.assets.length >= 3, 'broadcast payload must include platform binary targets');
 console.log('✓ Google Docs Page Sheet toggle & Release Broadcast Studio functional tests passed');
 
+// 5.7 Territory Drawing Mode Drag-to-Pan, Paint Studio Reset & Baked Image Biome Clear
+const btnDrawRegion = getEl('btn-map-draw-region');
+const mapViewportEl = getEl('map-viewport');
+window.toggleMapStudio(false);
+
+// Start Territory Drawing Mode and place 1 stationary vertex
+btnDrawRegion.click();
+assert(btnDrawRegion.classList.contains('active'), 'Territory drawing mode should be active');
+mapViewportEl.dispatchEvent('mousedown', { clientX: 200, clientY: 200, button: 0, target: mapViewportEl });
+mapViewportEl.dispatchEvent('click', { clientX: 200, clientY: 200, button: 0, target: mapViewportEl });
+assert(btnDrawRegion.textContent.includes('1 pts'), 'Stationary click in Territory mode must place 1st vertex');
+
+// Now drag > 4px across mapViewport while in Territory Drawing Mode -> should pan map and NOT drop a 2nd vertex
+const transformBeforePan = mapStage.style.transform;
+mapViewportEl.dispatchEvent('mousedown', { clientX: 300, clientY: 300, button: 0, target: mapViewportEl });
+if (windowListeners['mousemove']) {
+  windowListeners['mousemove'].forEach(fn => fn({ clientX: 420, clientY: 380 }));
+}
+assert.notStrictEqual(mapStage.style.transform, transformBeforePan, 'Dragging in Territory mode must pan mapStage');
+mapViewportEl.dispatchEvent('click', { clientX: 420, clientY: 380, button: 0, target: mapViewportEl });
+assert(btnDrawRegion.textContent.includes('1 pts'), 'Releasing drag in Territory mode must NOT drop a stray 2nd vertex');
+if (windowListeners['mouseup']) {
+  windowListeners['mouseup'].forEach(fn => fn({ clientX: 420, clientY: 380 }));
+}
+
+// Activating Paint Studio while Territory Drawing Mode is active must cleanly reset Territory UI and draft vertices
+window.toggleMapStudio(true);
+assert.strictEqual(btnDrawRegion.classList.contains('active'), false, 'Activating Paint Studio must exit Territory Drawing Mode');
+assert.strictEqual(btnDrawRegion.textContent, '🗺️ Draw Political Region / Territory', 'Activating Paint Studio must restore Territory button label');
+window.toggleMapStudio(false);
+
+// Generating a quick biome after baking to base map must clear customImage and unhide #map-canvas
+window.bakeDrawingToBaseMap();
+assert(Storage.getMap().customImage, 'Bake should store customImage');
+elementsMap['map-canvas'].classList.add('hidden');
+elementsMap['map-canvas'].style.display = 'none';
+window.generateQuickBiome('continent');
+assert.strictEqual(Storage.getMap().customImage, null, 'generateQuickBiome must clear baked customImage overlay');
+assert.strictEqual(elementsMap['map-canvas'].classList.contains('hidden'), false, 'generateQuickBiome must unhide #map-canvas');
+assert.strictEqual(elementsMap['map-canvas'].style.display, 'block', 'generateQuickBiome must restore #map-canvas display: block');
+console.log('✓ Territory drag-to-pan, Paint Studio mode handoff, and baked image clear on biome preset verified');
+
 console.log('\n=== ALL MAP STUDIO & CUSTOM SIZING TESTS PASSED (100%) ===\n');
