@@ -924,8 +924,41 @@ const laneMap = Storage.getMap();
 assert.strictEqual(laneMap.celestialTheme, 'nebula', 'Hyperlanes biome activates interstellar nebula backdrop');
 console.log('✓ Interstellar Hyperlanes 1-click generator executed with nebula backdrop');
 
+// Shattered Kingdoms Biome
+window.generateQuickBiome('kingdoms');
+const kingdomMap = Storage.getMap();
+assert.strictEqual(kingdomMap.celestialTheme, 'standard-parchment', 'Kingdoms biome activates standard-parchment backdrop');
+console.log('✓ Shattered Kingdoms & Borders 1-click generator executed with standard-parchment backdrop');
+
+// Ringed Planet & Moons Biome
+window.generateQuickBiome('ringedplanet');
+const planetMap = Storage.getMap();
+assert.strictEqual(planetMap.celestialTheme, 'cosmic-void', 'Ringed Planet biome activates cosmic-void backdrop');
+console.log('✓ Ringed Planet & Moons 1-click generator executed with cosmic-void backdrop');
+
+// Verify generateQuickBiome does not force Paint Studio open when Paint Studio is inactive
+window.toggleMapStudio(false);
+assert.strictEqual(mapStage.classList.contains('paint-mode-active'), false, 'Paint Studio should be inactive before quick biome test');
+window.generateQuickBiome('continent');
+assert.strictEqual(mapStage.classList.contains('paint-mode-active'), false, 'Quick biome preset must not force Paint Studio active or hijack pan gestures');
+assert.strictEqual(Storage.getMap().celestialTheme, 'oceanic-azure', 'Continent biome switches backdrop to oceanic-azure');
+console.log('✓ Quick biome presets preserve pan/pin navigation mode without forcing Paint Studio active');
+
 // 5.5 Undo across Biomes
 window.undoStudioStroke();
 console.log('✓ Biome undo operation executed cleanly');
+
+// 5.6 Page Layout Mode & Update Broadcast Studio
+assert.strictEqual(typeof window.applyPageLayoutMode, 'function', 'window.applyPageLayoutMode must be exposed');
+window.applyPageLayoutMode('wide');
+assert.strictEqual(global.localStorage.getItem('lordspey_page_layout'), 'wide', 'Wide Obsidian Canvas layout persisted');
+window.applyPageLayoutMode('sheet');
+assert.strictEqual(global.localStorage.getItem('lordspey_page_layout'), 'sheet', 'Google Docs Page Sheet layout persisted');
+
+assert.strictEqual(typeof window.broadcastLordSpeyUpdate, 'function', 'window.broadcastLordSpeyUpdate must be exposed');
+const broadcastPayload = window.broadcastLordSpeyUpdate();
+assert(broadcastPayload && broadcastPayload.tag_name, 'broadcastLordSpeyUpdate must return structured release payload');
+assert(Array.isArray(broadcastPayload.assets) && broadcastPayload.assets.length >= 3, 'broadcast payload must include platform binary targets');
+console.log('✓ Google Docs Page Sheet toggle & Release Broadcast Studio functional tests passed');
 
 console.log('\n=== ALL MAP STUDIO & CUSTOM SIZING TESTS PASSED (100%) ===\n');

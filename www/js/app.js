@@ -96,6 +96,7 @@
   const activeTabTitle       = $('#active-tab-title');
   const btnTabClose          = $('#btn-tab-close');
   const btnTabNew            = $('#btn-tab-new');
+  const btnPageLayout        = $('#btn-page-layout');
   const btnTabReadingMode    = $('#btn-tab-reading-mode');
   const btnTabSplit          = $('#btn-tab-split');
   const btnTabOutline        = $('#btn-tab-outline');
@@ -170,6 +171,11 @@
   // 3. World Map Canvas Shapes, Regions & Enhanced Tools
   const mapShapeSelect        = $('#map-shape-select');
   const btnMapDrawRegion      = $('#btn-map-draw-region');
+  const btnMapQuickRegion     = $('#btn-map-quick-region');
+  const mapRegionPlacementHint = $('#map-region-placement-hint');
+  const mapRegionPtsCount     = $('#map-region-pts-count');
+  const btnMapFinishRegion    = $('#btn-map-finish-region');
+  const btnMapCancelRegion    = $('#btn-map-cancel-region');
   const mapZoomLevel          = $('#map-zoom-level');
   const mapRegionsSvg         = $('#map-regions-svg');
   const btnMapEditPin         = $('#btn-map-edit-pin');
@@ -559,7 +565,9 @@
   const mapAtlasBreadcrumbs       = $('#map-atlas-breadcrumbs');
   const mapTierBadge              = $('#map-tier-badge');
   const btnAtlasNewMap            = $('#btn-atlas-new-map');
+  const btnAtlasEditMap           = $('#btn-atlas-edit-map');
   const btnAtlasDeleteMap         = $('#btn-atlas-delete-map');
+  const atlasModalTitle           = $('#atlas-modal-title');
   const btnMapOrbitalRings        = $('#btn-map-orbital-rings');
   const mapCelestialThemeSelect   = $('#map-celestial-theme-select');
   const btnMapDrillDown           = $('#btn-map-drill-down');
@@ -1824,7 +1832,44 @@
       });
     }
 
-    // ── Obsidian Workspace Tabs Bar (v2.0) ──
+    // ── Obsidian Workspace Tabs Bar & Google Docs Page Sheet Toggle ──
+    function applyPageLayoutMode(mode) {
+      const useSheet = mode !== 'wide';
+      if (editorArea) {
+        editorArea.classList.toggle('page-sheet-mode', useSheet);
+      }
+      if (btnPageLayout) {
+        btnPageLayout.classList.toggle('active', useSheet);
+        btnPageLayout.title = useSheet
+          ? 'Google Docs Page Sheet active — Click for Wide Obsidian Canvas'
+          : 'Wide Obsidian Canvas active — Click for Google Docs Page Sheet';
+      }
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('lordspey_page_layout', useSheet ? 'sheet' : 'wide');
+        }
+      } catch (_) {}
+    }
+
+    try {
+      const savedLayout = (typeof localStorage !== 'undefined' && localStorage.getItem('lordspey_page_layout')) || 'sheet';
+      applyPageLayoutMode(savedLayout);
+    } catch (_) {
+      applyPageLayoutMode('sheet');
+    }
+
+    if (typeof window !== 'undefined') {
+      window.applyPageLayoutMode = applyPageLayoutMode;
+    }
+
+    if (btnPageLayout) {
+      btnPageLayout.addEventListener('click', () => {
+        const isSheet = editorArea ? editorArea.classList.contains('page-sheet-mode') : true;
+        applyPageLayoutMode(isSheet ? 'wide' : 'sheet');
+        toast(isSheet ? 'Switched to Wide Obsidian Canvas' : 'Switched to Google Docs Page Sheet', 'info');
+      });
+    }
+
     if (btnTabClose) {
       btnTabClose.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -4522,11 +4567,8 @@
       if (isMapRegionDrawingMode) {
         isMapRegionDrawingMode = false;
         currentMapRegionPoints = [];
-        if (btnMapDrawRegion) {
-          btnMapDrawRegion.classList.remove('active', 'btn-primary');
-          btnMapDrawRegion.classList.add('btn-ghost');
-          btnMapDrawRegion.textContent = 'Draw Region';
-        }
+        updateMapRegionDrawingUI();
+        if (typeof renderMapRegions === 'function') renderMapRegions();
         return true;
       }
       if (mapPinPreview && !mapPinPreview.classList.contains('hidden')) {
@@ -6654,7 +6696,11 @@
 
     if (btnMapDropPin) {
       btnMapDropPin.addEventListener('click', () => {
-        isMapPlacementMode = !isMapPlacementMode;
+        const nextPlacement = !isMapPlacementMode;
+        if (nextPlacement && isMapStudioActive && typeof toggleMapStudio === 'function') {
+          toggleMapStudio(false);
+        }
+        isMapPlacementMode = nextPlacement;
         updateMapPlacementUI();
       });
     }
@@ -6735,6 +6781,7 @@
             loadMapImage(rawData);
             toast('Custom map image loaded', 'success');
           }
+          if (mapFileInput) mapFileInput.value = '';
         };
         reader.readAsDataURL(file);
       });
@@ -6778,8 +6825,31 @@
       });
     }
 
+    if (btnAtlasEditMap) {
+      btnAtlasEditMap.addEventListener('click', () => {
+        const activeId = (Storage.getActiveMapId ? Storage.getActiveMapId() : null) || 'default';
+        openAtlasMapModal({ editingMapId: activeId });
+      });
+    }
+
     if (btnAtlasDeleteMap) {
       btnAtlasDeleteMap.addEventListener('click', deleteAtlasMap);
+    }
+
+    if (atlasModalTier) {
+      atlasModalTier.addEventListener('change', () => {
+        if (atlasEditingMapId) return;
+        const selectedTier = atlasModalTier.value || 'world';
+        if (atlasModalTheme) {
+          atlasModalTheme.value = (selectedTier === 'galaxy' || selectedTier === 'system') ? 'cosmic-void' : 'standard-parchment';
+        }
+        if (atlasModalShape) {
+          atlasModalShape.value = selectedTier === 'galaxy' ? 'ultrawide' : (selectedTier === 'system' ? 'square' : 'landscape');
+        }
+        if (atlasModalParent && selectedTier === 'galaxy') {
+          atlasModalParent.value = '';
+        }
+      });
     }
 
     // Universe Starchart & Tier Segmented Controls (v2.0)
@@ -6791,7 +6861,12 @@
         if (match) {
           switchAtlasMap(match.id);
         } else {
-          openAtlasMapModal({ tier: targetTier, parentMapId: Storage.getActiveMapId ? Storage.getActiveMapId() : 'default' });
+          const activeId = (Storage.getActiveMapId ? Storage.getActiveMapId() : null) || 'default';
+          openAtlasMapModal({
+            tier: targetTier,
+            suggestedTier: targetTier,
+            parentMapId: targetTier === 'galaxy' ? '' : activeId
+          });
         }
       });
     });
@@ -6800,6 +6875,10 @@
     if (btnUniverseTemplate) {
       btnUniverseTemplate.addEventListener('click', () => {
         if (typeof Storage.generateUniverseStarchartTemplate === 'function') {
+          if (isMapStudioActive && typeof persistStudioDrawing === 'function') {
+            persistStudioDrawing();
+            if (typeof toggleMapStudio === 'function') toggleMapStudio(false);
+          }
           const rootGalaxy = Storage.generateUniverseStarchartTemplate();
           switchAtlasMap(rootGalaxy.id);
           toast('✨ Universe Starchart generated: Andromeda Expanse with Star Systems & Habitable Worlds', 'success');
@@ -6906,11 +6985,15 @@
     if (mapViewport) {
       mapViewport.addEventListener('mousedown', onMapMouseDown);
       mapViewport.addEventListener('click', (e) => {
+        if (e && isMapHudElement(e.target)) return;
+        if (mapPanDidMove) return;
         if (isMapPlacementMode || isMapRegionDrawingMode) {
           handleMapDropClick(e);
         }
       });
       mapViewport.addEventListener('dblclick', (e) => {
+        if (e && isMapHudElement(e.target)) return;
+        if (isMapStudioActive) return;
         if (isMapRegionDrawingMode && currentMapRegionPoints.length >= 1) {
           finishMapRegionDrawing();
         } else {
@@ -6928,16 +7011,90 @@
     }
   }
 
+  let mapPanDidMove = false;
+  let mapPanOriginClient = { x: 0, y: 0 };
+
+  function isMapHudElement(target) {
+    if (!target || target === mapViewport || target === mapStage || target === mapCanvas || target === mapPaintCanvas || target === mapRegionsSvg || target === mapPinsContainer) {
+      return false;
+    }
+    if (typeof target.closest === 'function') {
+      const hudMatch = target.closest(
+        '.map-floating-filter-dock, .map-floating-telemetry-dock, #map-studio-toolbar, ' +
+        '#map-layers-panel, #map-pin-preview, #map-placement-hint, #map-region-placement-hint, ' +
+        '.map-legend, .map-pin, .map-floating-dropdown, .map-header, ' +
+        'button, input, select, textarea, a, label'
+      );
+      if (hudMatch) return true;
+    }
+    return false;
+  }
+
   function updateMapPlacementUI() {
     if (!mapViewport) return;
     if (isMapPlacementMode) {
+      if (isMapRegionDrawingMode) {
+        isMapRegionDrawingMode = false;
+        currentMapRegionPoints = [];
+        updateMapRegionDrawingUI();
+        renderMapRegions();
+      }
       mapViewport.classList.add('placement-active');
       if (mapPlacementHint) mapPlacementHint.classList.remove('hidden');
       if (btnMapDropPin) btnMapDropPin.classList.add('active');
     } else {
-      mapViewport.classList.remove('placement-active');
+      if (!isMapRegionDrawingMode) {
+        mapViewport.classList.remove('placement-active');
+      }
       if (mapPlacementHint) mapPlacementHint.classList.add('hidden');
       if (btnMapDropPin) btnMapDropPin.classList.remove('active');
+    }
+  }
+
+  function updateMapRegionDrawingUI() {
+    const regionHint = $('#map-region-placement-hint');
+    const ptsCountEl = $('#map-region-pts-count');
+    const btnQuickRegion = $('#btn-map-quick-region');
+    if (ptsCountEl) {
+      ptsCountEl.textContent = String(currentMapRegionPoints.length);
+    }
+    if (isMapRegionDrawingMode) {
+      if (isMapPlacementMode) {
+        isMapPlacementMode = false;
+        if (mapPlacementHint) mapPlacementHint.classList.add('hidden');
+        if (btnMapDropPin) btnMapDropPin.classList.remove('active');
+      }
+      if (mapViewport) mapViewport.classList.add('placement-active');
+      if (regionHint) regionHint.classList.remove('hidden');
+      if (btnMapDrawRegion) {
+        btnMapDrawRegion.classList.add('active', 'btn-primary');
+        btnMapDrawRegion.classList.remove('btn-ghost');
+        btnMapDrawRegion.textContent = currentMapRegionPoints.length > 0
+          ? `Finish (${currentMapRegionPoints.length} pts)`
+          : 'Click Map to Draw';
+      }
+      if (btnQuickRegion) {
+        btnQuickRegion.classList.add('active', 'btn-primary');
+        btnQuickRegion.classList.remove('btn-ghost');
+        btnQuickRegion.innerHTML = currentMapRegionPoints.length > 0
+          ? `<span>✓ Finish Territory (${currentMapRegionPoints.length})</span>`
+          : `<span>🗺️ Drawing…</span>`;
+      }
+    } else {
+      if (!isMapPlacementMode && mapViewport) {
+        mapViewport.classList.remove('placement-active');
+      }
+      if (regionHint) regionHint.classList.add('hidden');
+      if (btnMapDrawRegion) {
+        btnMapDrawRegion.classList.remove('active', 'btn-primary');
+        btnMapDrawRegion.classList.add('btn-ghost');
+        btnMapDrawRegion.textContent = '🗺️ Draw Political Region / Territory';
+      }
+      if (btnQuickRegion) {
+        btnQuickRegion.classList.remove('active', 'btn-primary');
+        btnQuickRegion.classList.add('btn-ghost');
+        btnQuickRegion.innerHTML = '<span>🗺️ + Territory</span>';
+      }
     }
   }
 
@@ -6991,7 +7148,10 @@
     setActiveWorkspaceView('map');
     mapModal.classList.remove('hidden');
     isMapPlacementMode = false;
+    isMapRegionDrawingMode = false;
+    currentMapRegionPoints = [];
     updateMapPlacementUI();
+    updateMapRegionDrawingUI();
     if (mapPinPreview) {
       mapPinPreview.classList.add('hidden');
       mapPinPreview.style.display = 'none';
@@ -7009,7 +7169,7 @@
 
     resetMapCamera();
 
-    const customImg = Storage.getCustomMapImage();
+    const customImg = Storage.getCustomMapImage ? Storage.getCustomMapImage(activeMapId) : null;
     if (customImg && typeof customImg === 'string' && customImg.trim().length > 0) {
       loadMapImage(customImg);
     } else {
@@ -7017,9 +7177,17 @@
       renderDefaultMap();
     }
 
+    if (typeof initMapLayers === 'function') {
+      initMapLayers();
+    }
+
     renderMapPins();
     renderMapRegions();
     updateAtlasNavigationUI();
+    resetMapCamera();
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => resetMapCamera());
+    }
 
     if (typeof renderCompositeLayers === 'function') {
       renderCompositeLayers();
@@ -7033,6 +7201,7 @@
     if (mapPinModal) mapPinModal.classList.add('hidden');
     if (atlasMapModal) atlasMapModal.classList.add('hidden');
     isAtlasMapModalOpen = false;
+    atlasEditingMapId = null;
     if (mapPinPreview) {
       mapPinPreview.classList.add('hidden');
       mapPinPreview.style.display = 'none';
@@ -7044,11 +7213,15 @@
       toggleMapStudio(false);
     }
     isMapPlacementMode = false;
+    isMapRegionDrawingMode = false;
+    currentMapRegionPoints = [];
     updateMapPlacementUI();
+    updateMapRegionDrawingUI();
   }
 
   // ── Universe Atlas & Multi-Map Hierarchy Controller ──
   let atlasLinkingPin = null;
+  let atlasEditingMapId = null;
   let isAtlasMapModalOpen = false;
 
   function updateAtlasNavigationUI() {
@@ -7061,21 +7234,23 @@
     if (mapAtlasSelect) {
       mapAtlasSelect.innerHTML = allMaps.map(m => {
         const icon = m.tier === 'galaxy' ? '🌌' : m.tier === 'system' ? '☀️' : m.tier === 'local' ? '🛰️' : '🌍';
-        const indent = m.parentId ? '  ↳ ' : '';
+        const indent = (m.parentId || m.parentMapId) ? '  ↳ ' : '';
         const isSel = m.id === activeMapId ? 'selected' : '';
-        return `<option value="${m.id}" ${isSel}>${indent}${icon} ${escText(m.title)} (${m.tier || 'world'})</option>`;
+        const label = m.title || m.name || 'Known Realm';
+        return `<option value="${m.id}" ${isSel}>${indent}${icon} ${escText(label)} (${m.tier || 'world'})</option>`;
       }).join('');
       mapAtlasSelect.value = activeMapId;
     }
 
     // 2. Interactive Breadcrumbs
     if (mapAtlasBreadcrumbs) {
-      const crumbs = Storage.getMapBreadcrumbs ? Storage.getMapBreadcrumbs(activeMapId) : [{ id: activeMapId, title: curMap.title || 'Known Realm', tier: curTier }];
+      const crumbs = Storage.getMapBreadcrumbs ? Storage.getMapBreadcrumbs(activeMapId) : [{ id: activeMapId, title: curMap.title || curMap.name || 'Known Realm', tier: curTier }];
       mapAtlasBreadcrumbs.innerHTML = crumbs.map((crumb, idx) => {
         const icon = crumb.tier === 'galaxy' ? '🌌' : crumb.tier === 'system' ? '☀️' : crumb.tier === 'local' ? '🛰️' : '🌍';
         const isLast = idx === crumbs.length - 1;
         const cls = isLast ? 'atlas-crumb current font-cinzel' : 'atlas-crumb font-cinzel';
-        const link = `<button type="button" class="${cls}" data-map-id="${crumb.id}">${icon} ${escText(crumb.title)}</button>`;
+        const crumbLabel = crumb.title || crumb.name || 'Known Realm';
+        const link = `<button type="button" class="${cls}" data-map-id="${crumb.id}">${icon} ${escText(crumbLabel)}</button>`;
         const sep = !isLast ? `<span class="atlas-crumb-sep">›</span>` : '';
         return link + sep;
       }).join('');
@@ -7110,7 +7285,7 @@
 
     // 5. Celestial Theme Dropdown
     if (mapCelestialThemeSelect) {
-      mapCelestialThemeSelect.value = curMap.celestialTheme || 'cosmic-void';
+      mapCelestialThemeSelect.value = curMap.celestialTheme || ((curTier === 'galaxy' || curTier === 'system') ? 'cosmic-void' : 'standard-parchment');
     }
 
     // 6. Segmented Tier Controls (v2.0)
@@ -7191,42 +7366,66 @@
     updateAtlasNavigationUI();
     resetMapCamera();
 
-    toast(`Atlas: Switched to ${curMap.title || 'Map'}`, 'info');
+    toast(`Atlas: Switched to ${curMap.title || curMap.name || 'Map'}`, 'info');
   }
 
   function openAtlasMapModal(opts = {}) {
     if (!atlasMapModal) return;
     atlasLinkingPin = opts.linkingPin || null;
+    atlasEditingMapId = opts.editingMapId || null;
+    const existingMap = (atlasEditingMapId && Storage.getMap) ? Storage.getMap(atlasEditingMapId) : null;
     isAtlasMapModalOpen = true;
     atlasMapModal.classList.remove('hidden');
 
+    const modalTitleEl = $('#atlas-modal-title');
+    if (modalTitleEl) {
+      modalTitleEl.textContent = existingMap ? 'Universe Atlas: Edit Celestial Map' : 'Universe Atlas: New Celestial Map';
+    }
+    if (btnAtlasModalSave) {
+      btnAtlasModalSave.textContent = existingMap ? 'Save Map Changes' : 'Create Atlas Map';
+    }
+
+    const resolvedTier = (existingMap && existingMap.tier) || opts.suggestedTier || opts.tier || 'world';
+    const defaultThemeForTier = (resolvedTier === 'galaxy' || resolvedTier === 'system') ? 'cosmic-void' : 'standard-parchment';
+    const defaultShapeForTier = resolvedTier === 'galaxy' ? 'ultrawide' : (resolvedTier === 'system' ? 'square' : 'landscape');
+
     if (atlasModalParent) {
-      const allMaps = Storage.getMapRegistry ? Storage.getMapRegistry() : [];
-      const parentId = opts.parentMapId || (Storage.getActiveMapId ? Storage.getActiveMapId() : 'default');
+      const allMaps = (Storage.getMapRegistry ? Storage.getMapRegistry() : []).filter(m => m.id !== atlasEditingMapId);
+      let parentId;
+      if (existingMap) {
+        parentId = existingMap.parentMapId || existingMap.parentId || '';
+      } else if (opts.parentMapId !== undefined) {
+        parentId = opts.parentMapId || '';
+      } else if (resolvedTier === 'galaxy') {
+        parentId = '';
+      } else {
+        parentId = (Storage.getActiveMapId ? Storage.getActiveMapId() : 'default');
+      }
       atlasModalParent.innerHTML = `<option value="">-- Root Universe Tier --</option>` +
         allMaps.map(m => {
           const icon = m.tier === 'galaxy' ? '🌌' : m.tier === 'system' ? '☀️' : m.tier === 'local' ? '🛰️' : '🌍';
           const isSel = m.id === parentId ? 'selected' : '';
-          return `<option value="${m.id}" ${isSel}>${icon} ${escText(m.title)} (${m.tier || 'world'})</option>`;
+          const label = m.title || m.name || 'Known Realm';
+          return `<option value="${m.id}" ${isSel}>${icon} ${escText(label)} (${m.tier || 'world'})</option>`;
         }).join('');
       atlasModalParent.value = parentId;
     }
 
     if (atlasModalName) {
-      atlasModalName.value = opts.suggestedName || '';
+      atlasModalName.value = (existingMap && (existingMap.title || existingMap.name)) || opts.suggestedName || '';
       setTimeout(() => atlasModalName && atlasModalName.focus && atlasModalName.focus(), 80);
     }
     if (atlasModalTier) {
-      atlasModalTier.value = opts.suggestedTier || 'world';
+      atlasModalTier.value = resolvedTier;
     }
     if (atlasModalTheme) {
-      atlasModalTheme.value = opts.suggestedTheme || 'cosmic-void';
+      atlasModalTheme.value = (existingMap && existingMap.celestialTheme) || opts.suggestedTheme || defaultThemeForTier;
     }
     if (atlasModalShape) {
-      atlasModalShape.value = opts.suggestedShape || 'landscape';
+      atlasModalShape.value = (existingMap && existingMap.shape && existingMap.shape !== 'custom' ? existingMap.shape : null) || opts.suggestedShape || defaultShapeForTier;
     }
     if (atlasModalDesc) {
-      atlasModalDesc.value = '';
+      atlasModalDesc.value = (existingMap && existingMap.description) || opts.description || '';
     }
   }
 
@@ -7234,15 +7433,37 @@
     isAtlasMapModalOpen = false;
     if (atlasMapModal) atlasMapModal.classList.add('hidden');
     atlasLinkingPin = null;
+    atlasEditingMapId = null;
   }
 
   function saveAtlasMapFromModal() {
     const title = (atlasModalName && atlasModalName.value.trim()) || 'Celestial Realm';
     const tier = (atlasModalTier && atlasModalTier.value) || 'world';
     const parentId = (atlasModalParent && atlasModalParent.value) || null;
-    const celestialTheme = (atlasModalTheme && atlasModalTheme.value) || 'cosmic-void';
+    const celestialTheme = (atlasModalTheme && atlasModalTheme.value) || ((tier === 'galaxy' || tier === 'system') ? 'cosmic-void' : 'standard-parchment');
     const shape = (atlasModalShape && atlasModalShape.value) || 'landscape';
     const desc = (atlasModalDesc && atlasModalDesc.value.trim()) || '';
+
+    if (atlasEditingMapId && Storage.saveMapToRegistry) {
+      const targetId = atlasEditingMapId;
+      const updatedMap = Storage.saveMapToRegistry({
+        id: targetId,
+        name: title,
+        title,
+        tier,
+        parentMapId: parentId === targetId ? null : parentId,
+        parentId: parentId === targetId ? null : parentId,
+        celestialTheme,
+        shape,
+        description: desc
+      });
+      closeAtlasMapModal();
+      if (updatedMap) {
+        switchAtlasMap(updatedMap.id);
+        toast(`Updated Atlas Map "${title}"`, 'success');
+      }
+      return;
+    }
 
     const newMap = Storage.createChildMap ? Storage.createChildMap(parentId, {
       title,
@@ -7269,21 +7490,25 @@
 
   function resetMapCamera() {
     if (!mapViewport || !mapStage) return;
-    const vpRect = mapViewport.getBoundingClientRect ? mapViewport.getBoundingClientRect() : { width: 1000, height: 700 };
+    const rawRect = mapViewport.getBoundingClientRect ? mapViewport.getBoundingClientRect() : { width: 1000, height: 700 };
+    const vpWidth = (rawRect && rawRect.width >= 120) ? rawRect.width : 1080;
+    const vpHeight = (rawRect && rawRect.height >= 120) ? rawRect.height : 720;
     const curW = mapCanvas ? (mapCanvas.width || 1600) : 1600;
     const curH = mapCanvas ? (mapCanvas.height || 1000) : 1000;
-    const scale = Math.min((vpRect.width - 40) / curW, (vpRect.height - 40) / curH, 1);
+    const scale = Math.min((vpWidth - 40) / curW, (vpHeight - 40) / curH, 1);
     mapCamera.zoom = Math.max(0.3, scale);
-    mapCamera.x = (vpRect.width - curW * mapCamera.zoom) / 2;
-    mapCamera.y = (vpRect.height - curH * mapCamera.zoom) / 2;
+    mapCamera.x = (vpWidth - curW * mapCamera.zoom) / 2;
+    mapCamera.y = (vpHeight - curH * mapCamera.zoom) / 2;
     applyMapTransform();
   }
 
   function zoomMap(factor) {
     if (!mapViewport) return;
-    const vpRect = mapViewport.getBoundingClientRect ? mapViewport.getBoundingClientRect() : { width: 1000, height: 700 };
-    const midX = vpRect.width / 2;
-    const midY = vpRect.height / 2;
+    const rawRect = mapViewport.getBoundingClientRect ? mapViewport.getBoundingClientRect() : { width: 1000, height: 700 };
+    const vpWidth = (rawRect && rawRect.width >= 120) ? rawRect.width : 1080;
+    const vpHeight = (rawRect && rawRect.height >= 120) ? rawRect.height : 720;
+    const midX = vpWidth / 2;
+    const midY = vpHeight / 2;
     const newZoom = Math.min(3.5, Math.max(0.2, mapCamera.zoom * factor));
     const zoomRatio = newZoom / mapCamera.zoom;
     mapCamera.x = midX - (midX - mapCamera.x) * zoomRatio;
@@ -7312,7 +7537,9 @@
         img.id = 'map-custom-img';
         img.className = 'map-custom-img';
         img.alt = 'Custom World Map';
-        if (mapPinsContainer && mapPinsContainer.parentNode === mapStage) {
+        if (mapPaintCanvas && mapPaintCanvas.parentNode === mapStage) {
+          mapStage.insertBefore(img, mapPaintCanvas);
+        } else if (mapPinsContainer && mapPinsContainer.parentNode === mapStage) {
           mapStage.insertBefore(img, mapPinsContainer);
         } else {
           mapStage.appendChild(img);
@@ -7338,18 +7565,25 @@
     const activeMapId = (Storage.getActiveMapId ? Storage.getActiveMapId() : null) || 'default';
     const curMap = (Storage.getMap ? Storage.getMap(activeMapId) : null) || {};
     const curTier = curMap.tier || 'world';
-    const celestialTheme = curMap.celestialTheme || 'cosmic-void';
-    const isCosmic = celestialTheme === 'cosmic-void' || celestialTheme === 'nebula' || curTier === 'galaxy' || curTier === 'system';
+    const celestialTheme = curMap.celestialTheme || ((curTier === 'galaxy' || curTier === 'system') ? 'cosmic-void' : 'standard-parchment');
+    const isCosmic = celestialTheme === 'cosmic-void' || celestialTheme === 'nebula';
+    const isNebulaTheme = celestialTheme === 'nebula';
 
     if (isCosmic) {
       if (ctx.createRadialGradient) {
         const bgGrad = ctx.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, Math.max(w, h) * 0.72);
-        bgGrad.addColorStop(0, '#0a0f22');
-        bgGrad.addColorStop(0.45, '#050814');
-        bgGrad.addColorStop(1, '#020308');
+        if (isNebulaTheme) {
+          bgGrad.addColorStop(0, '#170d2e');
+          bgGrad.addColorStop(0.45, '#0b081c');
+          bgGrad.addColorStop(1, '#03030a');
+        } else {
+          bgGrad.addColorStop(0, '#0a0f22');
+          bgGrad.addColorStop(0.45, '#050814');
+          bgGrad.addColorStop(1, '#020308');
+        }
         ctx.fillStyle = bgGrad;
       } else {
-        ctx.fillStyle = '#050711';
+        ctx.fillStyle = isNebulaTheme ? '#0b081c' : '#050711';
       }
       if (typeof ctx.fillRect === 'function') ctx.fillRect(0, 0, w, h);
 
@@ -7381,7 +7615,13 @@
       ctx.globalAlpha = 1.0;
 
       // Interstellar Nebula clouds
-      const nebulae = [
+      const nebulae = isNebulaTheme ? [
+        { x: w * 0.30, y: h * 0.40, r: 380, color: 'rgba(168, 85, 247, 0.26)' },
+        { x: w * 0.68, y: h * 0.58, r: 420, color: 'rgba(56, 189, 248, 0.24)' },
+        { x: w * 0.52, y: h * 0.34, r: 320, color: 'rgba(236, 72, 153, 0.20)' },
+        { x: w * 0.46, y: h * 0.68, r: 300, color: 'rgba(99, 102, 241, 0.18)' },
+        { x: w * 0.22, y: h * 0.70, r: 240, color: 'rgba(45, 212, 191, 0.16)' }
+      ] : [
         { x: w * 0.34, y: h * 0.44, r: 300, color: 'rgba(168, 85, 247, 0.15)' },
         { x: w * 0.66, y: h * 0.56, r: 340, color: 'rgba(56, 189, 248, 0.14)' },
         { x: w * 0.50, y: h * 0.36, r: 250, color: 'rgba(236, 72, 153, 0.11)' },
@@ -7541,37 +7781,56 @@
 
     const isLight = currentBaseTheme === 'light';
     const isSepia = currentBaseTheme === 'sepia';
+    const isOceanic = celestialTheme === 'oceanic-azure';
+    const isObsidianGrid = celestialTheme === 'obsidian-grid';
 
-    // Clean blank Cartographic / Planetary Surface Grid (zero premade fake continents)
+    // Clean Cartographic / Planetary Surface Grid (zero premade fake continents)
     if (ctx.createRadialGradient) {
-      const bgGrad = ctx.createRadialGradient(w / 2, h / 2, 100, w / 2, h / 2, Math.max(w, h) * 0.62);
-      if (isLight) {
-        bgGrad.addColorStop(0, '#f8fafc');
-        bgGrad.addColorStop(0.6, '#edf2f7');
-        bgGrad.addColorStop(1, '#e2e8f0');
+      const bgGrad = ctx.createRadialGradient(w / 2, h / 2, 100, w / 2, h / 2, Math.max(w, h) * 0.68);
+      if (isOceanic) {
+        bgGrad.addColorStop(0, '#0f2d52');
+        bgGrad.addColorStop(0.55, '#091d36');
+        bgGrad.addColorStop(1, '#040e1c');
+      } else if (isObsidianGrid) {
+        bgGrad.addColorStop(0, '#111622');
+        bgGrad.addColorStop(0.55, '#0b0e17');
+        bgGrad.addColorStop(1, '#06080d');
+      } else if (isLight) {
+        bgGrad.addColorStop(0, '#fdfbf7');
+        bgGrad.addColorStop(0.6, '#f4efe4');
+        bgGrad.addColorStop(1, '#e8dfc9');
       } else if (isSepia) {
         bgGrad.addColorStop(0, '#fbf0d9');
         bgGrad.addColorStop(0.6, '#f3e5c8');
         bgGrad.addColorStop(1, '#e8d5b5');
       } else {
-        bgGrad.addColorStop(0, '#0c0f18');
-        bgGrad.addColorStop(0.6, '#080a10');
-        bgGrad.addColorStop(1, '#05060a');
+        // Warm Cartographer's Parchment-Slate in Dark mode
+        bgGrad.addColorStop(0, '#1a1714');
+        bgGrad.addColorStop(0.55, '#13110e');
+        bgGrad.addColorStop(1, '#0c0b09');
       }
       ctx.fillStyle = bgGrad;
     } else {
-      ctx.fillStyle = isLight ? '#edf2f7' : isSepia ? '#f3e5c8' : '#080a10';
+      ctx.fillStyle = isOceanic ? '#091d36' : isObsidianGrid ? '#0b0e17' : isLight ? '#f4efe4' : isSepia ? '#f3e5c8' : '#13110e';
     }
     if (typeof ctx.fillRect === 'function') {
       ctx.fillRect(0, 0, w, h);
     }
 
     const mapTheme = ACCENT_THEMES[currentAccentTheme] || ACCENT_THEMES['crimson'];
-    const mapAccentColor = mapTheme.accent;
-    const mapGlowColor = mapTheme.redGlowStrong || 'rgba(139, 92, 246, 0.45)';
+    const mapAccentColor = isOceanic ? '#38bdf8' : mapTheme.accent;
+    const mapGlowColor = isOceanic ? 'rgba(56, 189, 248, 0.38)' : (mapTheme.redGlowStrong || 'rgba(217, 179, 115, 0.35)');
 
     // Coordinate graticule grid lines
-    ctx.strokeStyle = isLight ? 'rgba(0, 0, 0, 0.055)' : isSepia ? 'rgba(90, 60, 30, 0.085)' : 'rgba(255, 255, 255, 0.055)';
+    ctx.strokeStyle = isOceanic
+      ? 'rgba(56, 189, 248, 0.14)'
+      : isObsidianGrid
+        ? 'rgba(148, 163, 184, 0.12)'
+        : isLight
+          ? 'rgba(100, 75, 40, 0.12)'
+          : isSepia
+            ? 'rgba(90, 60, 30, 0.14)'
+            : 'rgba(217, 179, 115, 0.12)';
     ctx.lineWidth = 1;
     if (ctx.setLineDash) ctx.setLineDash([4, 6]);
 
@@ -7589,6 +7848,24 @@
     }
     if (ctx.setLineDash) ctx.setLineDash([]);
 
+    // Optional Orbital Rings on Planetary/Cartography canvas if toggled on
+    if (curMap.orbitalRings) {
+      const cx = w / 2;
+      const cy = h / 2;
+      const ringRadii = [120, 220, 340, 480];
+      ctx.strokeStyle = isOceanic ? 'rgba(56, 189, 248, 0.25)' : 'rgba(217, 179, 115, 0.22)';
+      ctx.lineWidth = 1;
+      if (ctx.setLineDash) ctx.setLineDash([6, 6]);
+      ringRadii.forEach(r => {
+        if (typeof ctx.beginPath === 'function' && typeof ctx.arc === 'function') {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      });
+      if (ctx.setLineDash) ctx.setLineDash([]);
+    }
+
     // Outer border & Astrolabe (proportional scaling to fit any canvas aspect ratio & dimensions)
     if (ctx.save) ctx.save();
     if (ctx.scale) ctx.scale(w / 1600, h / 1000);
@@ -7596,7 +7873,7 @@
     ctx.strokeStyle = mapGlowColor;
     ctx.lineWidth = 1.5;
     if (ctx.strokeRect) ctx.strokeRect(20, 20, 1600 - 40, 1000 - 40);
-    ctx.strokeStyle = isLight ? 'rgba(0, 0, 0, 0.08)' : isSepia ? 'rgba(90, 60, 30, 0.12)' : 'rgba(255, 255, 255, 0.08)';
+    ctx.strokeStyle = isLight ? 'rgba(100, 75, 40, 0.16)' : isSepia ? 'rgba(90, 60, 30, 0.18)' : 'rgba(217, 179, 115, 0.16)';
     if (ctx.strokeRect) ctx.strokeRect(28, 28, 1600 - 56, 1000 - 56);
 
     // Decorative corner markers
@@ -7646,8 +7923,8 @@
 
       ctx.textAlign = 'left';
       ctx.font = "10px 'JetBrains Mono', monospace";
-      ctx.fillStyle = isLight ? 'rgba(51, 65, 85, 0.55)' : isSepia ? 'rgba(92, 64, 40, 0.55)' : 'rgba(148, 163, 184, 0.5)';
-      ctx.fillText(`${(curMap.title || 'PLANETARY REALM').toUpperCase()} · CARTOGRAPHIC CANVAS`, 42, 955);
+      ctx.fillStyle = isLight ? 'rgba(51, 65, 85, 0.65)' : isSepia ? 'rgba(92, 64, 40, 0.65)' : 'rgba(217, 179, 115, 0.6)';
+      ctx.fillText(`${(curMap.title || curMap.name || 'PLANETARY REALM').toUpperCase()} · CARTOGRAPHIC CANVAS · USE PRESETS OR PAINT STUDIO TO SCULPT WORLD`, 42, 955);
     }
     if (ctx.restore) ctx.restore();
     if (ctx.restore) ctx.restore();
@@ -7831,9 +8108,11 @@
             category: pin.category || 'world',
             body: `# ${pin.title || 'Untitled Landmark'}\n\n${pin.description || ''}`
           });
+          pin.noteId = newNote.id;
+          if (Storage.saveMapPin) Storage.saveMapPin(pin);
           renderSidebar();
           openNote(newNote.id);
-          toast('Created note for pin', 'success');
+          toast('Created & linked note for pin', 'success');
         }
       };
     }
@@ -7867,6 +8146,11 @@
   }
 
   function onMapMouseDown(e) {
+    if (e && isMapHudElement(e.target)) {
+      return;
+    }
+    mapPanDidMove = false;
+    mapPanOriginClient = { x: e.clientX || 0, y: e.clientY || 0 };
     if (isMapStudioActive) {
       if (e.button === 1 || e.spaceKey || isSpacePressed) {
         isMapPanning = true;
@@ -7876,7 +8160,7 @@
       return;
     }
     if (e.button !== undefined && e.button !== 0) return;
-    if (isMapPlacementMode) {
+    if (isMapPlacementMode || isMapRegionDrawingMode) {
       return;
     }
     isMapPanning = true;
@@ -7910,6 +8194,9 @@
     }
 
     if (isMapPanning) {
+      if (Math.hypot((e.clientX || 0) - mapPanOriginClient.x, (e.clientY || 0) - mapPanOriginClient.y) > 4) {
+        mapPanDidMove = true;
+      }
       mapCamera.x = e.clientX - mapPanStart.x;
       mapCamera.y = e.clientY - mapPanStart.y;
       applyMapTransform();
@@ -7940,6 +8227,7 @@
       setTimeout(() => { mapDragDidMove = false; }, 100);
     }
     isMapPanning = false;
+    setTimeout(() => { mapPanDidMove = false; }, 60);
     if (mapViewport) mapViewport.classList.remove('panning');
   }
 
@@ -7961,16 +8249,16 @@
 
   function handleMapDropClick(e) {
     if (!mapStage) return;
+    if (e && isMapHudElement(e.target)) return;
     const stageRect = mapStage.getBoundingClientRect ? mapStage.getBoundingClientRect() : { left: 0, top: 0, width: 1600, height: 1000 };
     const pctX = Math.max(0, Math.min(100, ((e.clientX - stageRect.left) / stageRect.width) * 100));
     const pctY = Math.max(0, Math.min(100, ((e.clientY - stageRect.top) / stageRect.height) * 100));
 
     if (isMapRegionDrawingMode) {
       currentMapRegionPoints.push({ x: pctX, y: pctY });
-      if (btnMapDrawRegion) {
-        btnMapDrawRegion.textContent = `Finish (${currentMapRegionPoints.length} pts)`;
-      }
-      toast(`Point ${currentMapRegionPoints.length} placed (click Finish or double-click to complete)`, 'info');
+      updateMapRegionDrawingUI();
+      renderMapRegions();
+      toast(`Point ${currentMapRegionPoints.length} placed (click Finish Territory or double-click to complete)`, 'info');
       return;
     }
 
@@ -7985,11 +8273,8 @@
     if (!isMapRegionDrawingMode) return;
     if (currentMapRegionPoints.length === 0) {
       isMapRegionDrawingMode = false;
-      if (btnMapDrawRegion) {
-        btnMapDrawRegion.classList.remove('active', 'btn-primary');
-        btnMapDrawRegion.classList.add('btn-ghost');
-        btnMapDrawRegion.textContent = 'Draw Region';
-      }
+      updateMapRegionDrawingUI();
+      renderMapRegions();
       return;
     }
     const shape = currentMapRegionPoints.length >= 3 ? 'polygon' : 'circle';
@@ -8029,7 +8314,8 @@
       mapModalPinSubmap.innerHTML = `<option value="">-- No sub-map linked --</option>` +
         candidateMaps.map(m => {
           const tierIcon = m.tier === 'galaxy' ? '🌌' : m.tier === 'system' ? '☀️' : m.tier === 'local' ? '🛰️' : '🌍';
-          return `<option value="${m.id}">${tierIcon} ${escText(m.title)} (${m.tier || 'world'})</option>`;
+          const label = m.title || m.name || 'Known Realm';
+          return `<option value="${m.id}">${tierIcon} ${escText(label)} (${m.tier || 'world'})</option>`;
         }).join('');
       mapModalPinSubmap.value = '';
     }
@@ -8072,6 +8358,7 @@
   }
 
   function onMapTouchStart(e) {
+    if (e && isMapHudElement(e.target)) return;
     if (e.touches && e.touches.length === 1) {
       if (isMapPlacementMode || isMapRegionDrawingMode) {
         if (typeof e.preventDefault === 'function') e.preventDefault();
@@ -8079,6 +8366,8 @@
         return;
       }
       isMapPanning = true;
+      mapPanDidMove = false;
+      mapPanOriginClient = { x: e.touches[0].clientX || 0, y: e.touches[0].clientY || 0 };
       mapPanStart = { x: e.touches[0].clientX - mapCamera.x, y: e.touches[0].clientY - mapCamera.y };
     } else if (e.touches && e.touches.length === 2) {
       if (typeof e.preventDefault === 'function') e.preventDefault();
@@ -9539,23 +9828,43 @@
       setMapCanvasShape(savedShape);
     }
 
+    const handleToggleRegionDrawing = () => {
+      if (isMapRegionDrawingMode && currentMapRegionPoints.length >= 1) {
+        finishMapRegionDrawing();
+        return;
+      }
+      isMapRegionDrawingMode = !isMapRegionDrawingMode;
+      currentMapRegionPoints = [];
+      if (isMapRegionDrawingMode) {
+        if (isMapStudioActive && typeof toggleMapStudio === 'function') toggleMapStudio(false);
+        toast('Territory Mode: Click on the map to place border points, then click Finish Territory', 'info');
+      }
+      updateMapRegionDrawingUI();
+      renderMapRegions();
+    };
+
     if (btnMapDrawRegion) {
-      btnMapDrawRegion.addEventListener('click', () => {
-        isMapRegionDrawingMode = !isMapRegionDrawingMode;
+      btnMapDrawRegion.addEventListener('click', handleToggleRegionDrawing);
+    }
+
+    if (btnMapQuickRegion) {
+      btnMapQuickRegion.addEventListener('click', handleToggleRegionDrawing);
+    }
+
+    if (btnMapFinishRegion) {
+      btnMapFinishRegion.addEventListener('click', (e) => {
+        if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+        finishMapRegionDrawing();
+      });
+    }
+
+    if (btnMapCancelRegion) {
+      btnMapCancelRegion.addEventListener('click', (e) => {
+        if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+        isMapRegionDrawingMode = false;
         currentMapRegionPoints = [];
-        if (isMapRegionDrawingMode) {
-          if (isMapStudioActive) toggleMapStudio(false);
-          btnMapDrawRegion.classList.add('active');
-          btnMapDrawRegion.classList.remove('btn-ghost');
-          btnMapDrawRegion.classList.add('btn-primary');
-          btnMapDrawRegion.textContent = 'Click Map to Draw';
-          toast('Click anywhere on the map to define territory region', 'info');
-        } else {
-          btnMapDrawRegion.classList.remove('active');
-          btnMapDrawRegion.classList.add('btn-ghost');
-          btnMapDrawRegion.classList.remove('btn-primary');
-          btnMapDrawRegion.textContent = 'Draw Region';
-        }
+        updateMapRegionDrawingUI();
+        renderMapRegions();
       });
     }
 
@@ -9563,11 +9872,9 @@
       btnMapRegionCancel.addEventListener('click', () => {
         if (mapRegionModal) mapRegionModal.classList.add('hidden');
         isMapRegionDrawingMode = false;
-        if (btnMapDrawRegion) {
-          btnMapDrawRegion.classList.remove('active', 'btn-primary');
-          btnMapDrawRegion.classList.add('btn-ghost');
-          btnMapDrawRegion.textContent = 'Draw Region';
-        }
+        currentMapRegionPoints = [];
+        updateMapRegionDrawingUI();
+        renderMapRegions();
       });
     }
 
@@ -9762,6 +10069,39 @@
         }
       }
     });
+
+    // Live Draft Preview while user is clicking points in Territory Drawing Mode
+    if (isMapRegionDrawingMode && Array.isArray(currentMapRegionPoints) && currentMapRegionPoints.length > 0) {
+      if (currentMapRegionPoints.length >= 2) {
+        const draftPtsStr = currentMapRegionPoints.map(pt => `${(pt.x / 100) * w},${(pt.y / 100) * h}`).join(' ');
+        const draftPoly = createSvgEl(currentMapRegionPoints.length >= 3 ? 'polygon' : 'polyline');
+        if (draftPoly) {
+          setAttr(draftPoly, 'class', 'map-region-draft-poly');
+          setAttr(draftPoly, 'points', draftPtsStr);
+          setAttr(draftPoly, 'fill', currentMapRegionPoints.length >= 3 ? '#ef4444' : 'none');
+          setAttr(draftPoly, 'fill-opacity', '0.18');
+          setAttr(draftPoly, 'stroke', '#ef4444');
+          setAttr(draftPoly, 'stroke-width', '2.5');
+          setAttr(draftPoly, 'stroke-dasharray', '6 4');
+          mapRegionsSvg.appendChild(draftPoly);
+        }
+      }
+      currentMapRegionPoints.forEach((pt, idx) => {
+        const vx = (pt.x / 100) * w;
+        const vy = (pt.y / 100) * h;
+        const vCircle = createSvgEl('circle');
+        if (vCircle) {
+          setAttr(vCircle, 'class', 'map-region-draft-vertex');
+          setAttr(vCircle, 'cx', String(vx));
+          setAttr(vCircle, 'cy', String(vy));
+          setAttr(vCircle, 'r', idx === 0 ? '7' : '5');
+          setAttr(vCircle, 'fill', idx === 0 ? '#facc15' : '#ef4444');
+          setAttr(vCircle, 'stroke', '#ffffff');
+          setAttr(vCircle, 'stroke-width', '2');
+          mapRegionsSvg.appendChild(vCircle);
+        }
+      });
+    }
   }
 
   function openEditMapRegionModal(region) {
@@ -9803,11 +10143,7 @@
     isMapRegionDrawingMode = false;
     activeEditingRegion = null;
     currentMapRegionPoints = [];
-    if (btnMapDrawRegion) {
-      btnMapDrawRegion.classList.remove('active', 'btn-primary');
-      btnMapDrawRegion.classList.add('btn-ghost');
-      btnMapDrawRegion.textContent = 'Draw Region';
-    }
+    updateMapRegionDrawingUI();
     renderMapRegions();
     toast(`Territory "${name}" saved`, 'success');
   }
@@ -11826,8 +12162,9 @@
 
   // ── Quick Procedural Biome Generator ──
   function generateQuickBiome(biomeType) {
-    if (!isMapStudioActive) {
-      toggleMapStudio(true);
+    ensurePaintCanvas();
+    if (!mapStudioLayers || mapStudioLayers.length === 0) {
+      initMapLayers();
     }
     saveUndoSnapshot();
 
@@ -11838,11 +12175,19 @@
 
     const w = layer.canvas.width || 1600;
     const h = layer.canvas.height || 1000;
+    if (typeof ctx.clearRect === 'function') {
+      ctx.clearRect(0, 0, w, h);
+    }
 
     if (biomeType === 'continent') {
       // 1. Continental Realm: Twin continents, mountain ranges, lush forests, winding rivers
       ctx.save();
-      ctx.fillStyle = currentBaseTheme === 'light' ? '#334155' : (currentBaseTheme === 'sepia' ? '#4a3b2c' : '#1e2433');
+      const curMap = (Storage.getMap ? Storage.getMap() : null) || {};
+      curMap.celestialTheme = 'oceanic-azure';
+      if (Storage.saveMap) Storage.saveMap(curMap);
+      if (mapCelestialThemeSelect) mapCelestialThemeSelect.value = 'oceanic-azure';
+      renderDefaultMap();
+      ctx.fillStyle = currentBaseTheme === 'light' ? '#334155' : (currentBaseTheme === 'sepia' ? '#4a3b2c' : '#1e293b');
       ctx.strokeStyle = currentBaseTheme === 'light' ? '#0284c7' : '#38bdf8';
       ctx.lineWidth = 3;
 
@@ -11965,7 +12310,12 @@
     } else if (biomeType === 'archipelago') {
       // 2. Island Archipelago: Scattered tropical atolls, island chains & coral bays
       ctx.save();
-      const islandColor = currentBaseTheme === 'light' ? '#334155' : (currentBaseTheme === 'sepia' ? '#4a3b2c' : '#1e2433');
+      const curMap = (Storage.getMap ? Storage.getMap() : null) || {};
+      curMap.celestialTheme = 'oceanic-azure';
+      if (Storage.saveMap) Storage.saveMap(curMap);
+      if (mapCelestialThemeSelect) mapCelestialThemeSelect.value = 'oceanic-azure';
+      renderDefaultMap();
+      const islandColor = currentBaseTheme === 'light' ? '#334155' : (currentBaseTheme === 'sepia' ? '#4a3b2c' : '#1e293b');
       const reefColor = 'rgba(56, 189, 248, 0.35)';
 
       const islands = [];
@@ -12206,8 +12556,206 @@
 
       ctx.restore();
       toast('⚡ Interstellar Hyperlanes generated', 'success');
+
+    } else if (biomeType === 'kingdoms') {
+      // 5. Shattered Kingdoms & Borders: Three distinct realms, spine peaks, trade roads & borders
+      ctx.save();
+      const curMap = (Storage.getMap ? Storage.getMap() : null) || {};
+      curMap.celestialTheme = 'standard-parchment';
+      curMap.orbitalRings = false;
+      if (Storage.saveMap) Storage.saveMap(curMap);
+      if (mapCelestialThemeSelect) mapCelestialThemeSelect.value = 'standard-parchment';
+      renderDefaultMap();
+
+      const drawOrganicRealm = (nodes, fillCol, strokeCol) => {
+        ctx.fillStyle = fillCol;
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(nodes[0][0], nodes[0][1]);
+        for (let i = 1; i < nodes.length; i++) {
+          const prev = nodes[i - 1];
+          const curr = nodes[i];
+          const midX = (prev[0] + curr[0]) / 2 + ((i % 2 === 0 ? 1 : -1) * 10);
+          const midY = (prev[1] + curr[1]) / 2 + ((i % 3 === 0 ? -1 : 1) * 10);
+          ctx.quadraticCurveTo(midX, midY, curr[0], curr[1]);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      };
+
+      // Northern Crownland
+      drawOrganicRealm([
+        [0.14 * w, 0.14 * h], [0.36 * w, 0.10 * h], [0.58 * w, 0.14 * h],
+        [0.64 * w, 0.30 * h], [0.50 * w, 0.42 * h], [0.28 * w, 0.40 * h],
+        [0.12 * w, 0.32 * h]
+      ], 'rgba(51, 65, 85, 0.85)', '#d9b373');
+
+      // Western Reach
+      drawOrganicRealm([
+        [0.10 * w, 0.48 * h], [0.30 * w, 0.46 * h], [0.44 * w, 0.56 * h],
+        [0.40 * w, 0.80 * h], [0.22 * w, 0.86 * h], [0.09 * w, 0.72 * h]
+      ], 'rgba(45, 55, 72, 0.85)', '#94a3b8');
+
+      // Eastern Dominion
+      drawOrganicRealm([
+        [0.58 * w, 0.42 * h], [0.80 * w, 0.24 * h], [0.91 * w, 0.40 * h],
+        [0.88 * w, 0.74 * h], [0.72 * w, 0.86 * h], [0.54 * w, 0.70 * h]
+      ], 'rgba(58, 49, 66, 0.85)', '#c084fc');
+
+      // Dividing Mountain Spines
+      ctx.fillStyle = '#78716c';
+      ctx.strokeStyle = '#d6d3d1';
+      ctx.lineWidth = 1.4;
+      const spinePeaks = [
+        [0.34, 0.24], [0.38, 0.27], [0.43, 0.25], [0.48, 0.29],
+        [0.68, 0.48], [0.72, 0.54], [0.75, 0.60], [0.71, 0.66],
+        [0.24, 0.62], [0.28, 0.67], [0.23, 0.72]
+      ];
+      spinePeaks.forEach(([px, py]) => {
+        const mx = px * w;
+        const my = py * h;
+        ctx.beginPath();
+        ctx.moveTo(mx - 16, my + 20);
+        ctx.lineTo(mx, my - 4);
+        ctx.lineTo(mx + 16, my + 20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // Sovereign Trade Roads & Political Borders
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
+      ctx.lineWidth = 2;
+      if (ctx.setLineDash) ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.moveTo(0.24 * w, 0.28 * h);
+      ctx.quadraticCurveTo(0.42 * w, 0.46 * h, 0.30 * w, 0.68 * h);
+      ctx.moveTo(0.48 * w, 0.34 * h);
+      ctx.quadraticCurveTo(0.60 * w, 0.46 * h, 0.74 * w, 0.56 * h);
+      ctx.stroke();
+      if (ctx.setLineDash) ctx.setLineDash([]);
+
+      ctx.restore();
+      toast('🏔️ Shattered Kingdoms & Borders generated', 'success');
+
+    } else if (biomeType === 'ringedplanet') {
+      // 6. Ringed Planet & Moons: Layered planetary rings, atmospheric sphere & orbiting moons
+      ctx.save();
+      const curMap = (Storage.getMap ? Storage.getMap() : null) || {};
+      curMap.celestialTheme = 'cosmic-void';
+      curMap.orbitalRings = false;
+      if (Storage.saveMap) Storage.saveMap(curMap);
+      if (mapCelestialThemeSelect) mapCelestialThemeSelect.value = 'cosmic-void';
+      renderDefaultMap();
+
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+      const pr = Math.min(w, h) * 0.21;
+      const tilt = -0.28;
+
+      // Outer lunar orbit ellipses
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+      ctx.lineWidth = 1.2;
+      if (ctx.setLineDash) ctx.setLineDash([5, 7]);
+      [1.9, 2.5, 3.1].forEach(mult => {
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, pr * mult, pr * mult * 0.42, tilt, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      if (ctx.setLineDash) ctx.setLineDash([]);
+
+      // Back half of planetary rings (drawn behind sphere)
+      const ringBands = [
+        { rx: pr * 1.48, ry: pr * 0.42, width: 10, color: 'rgba(186, 230, 253, 0.32)' },
+        { rx: pr * 1.72, ry: pr * 0.49, width: 16, color: 'rgba(226, 232, 240, 0.44)' },
+        { rx: pr * 1.98, ry: pr * 0.56, width: 7, color: 'rgba(125, 211, 252, 0.28)' }
+      ];
+      ringBands.forEach(band => {
+        ctx.strokeStyle = band.color;
+        ctx.lineWidth = band.width;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, band.rx, band.ry, tilt, Math.PI, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // Atmospheric outer limb halo
+      if (ctx.createRadialGradient) {
+        const atmoGrad = ctx.createRadialGradient(cx, cy, pr * 0.85, cx, cy, pr * 1.28);
+        atmoGrad.addColorStop(0, 'rgba(56, 189, 248, 0.42)');
+        atmoGrad.addColorStop(0.55, 'rgba(99, 102, 241, 0.16)');
+        atmoGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = atmoGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, pr * 1.28, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Shaded planetary globe
+      if (ctx.createRadialGradient) {
+        const globeGrad = ctx.createRadialGradient(cx - pr * 0.35, cy - pr * 0.35, pr * 0.1, cx, cy, pr);
+        globeGrad.addColorStop(0, '#93c5fd');
+        globeGrad.addColorStop(0.45, '#2563eb');
+        globeGrad.addColorStop(0.82, '#1e1b4b');
+        globeGrad.addColorStop(1, '#090d1f');
+        ctx.fillStyle = globeGrad;
+      } else {
+        ctx.fillStyle = '#2563eb';
+      }
+      ctx.beginPath();
+      ctx.arc(cx, cy, pr, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle atmospheric cloud bands clipped to planet sphere
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, pr, 0, Math.PI * 2);
+      if (ctx.clip) ctx.clip();
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.22)';
+      [-0.45, -0.15, 0.18, 0.46].forEach((offset, idx) => {
+        ctx.lineWidth = idx % 2 === 0 ? 12 : 7;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + pr * offset, pr * 1.15, pr * 0.18, tilt, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // Front half of planetary rings (drawn in front of sphere)
+      ringBands.forEach(band => {
+        ctx.strokeStyle = band.color;
+        ctx.lineWidth = band.width;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, band.rx, band.ry, tilt, 0, Math.PI);
+        ctx.stroke();
+      });
+
+      // 4 Orbiting Moons
+      const moons = [
+        { mult: 1.9, ang: 0.65, r: 10, color: '#e2e8f0', name: 'Aurelia' },
+        { mult: 2.5, ang: 2.65, r: 14, color: '#cbd5e1', name: 'Vespera' },
+        { mult: 2.5, ang: 5.55, r: 8, color: '#fcd34d', name: 'Io-Minor' },
+        { mult: 3.1, ang: 3.95, r: 12, color: '#7dd3fc', name: 'Cryos' }
+      ];
+      moons.forEach(m => {
+        const lx = Math.cos(m.ang) * (pr * m.mult);
+        const ly = Math.sin(m.ang) * (pr * m.mult * 0.42);
+        const mx = cx + lx * Math.cos(tilt) - ly * Math.sin(tilt);
+        const my = cy + lx * Math.sin(tilt) + ly * Math.cos(tilt);
+        ctx.fillStyle = m.color;
+        ctx.beginPath();
+        ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      });
+
+      ctx.restore();
+      toast('🪐 Ringed Planet & Moons generated', 'success');
     }
 
+    updateAtlasNavigationUI();
     renderCompositeLayers();
     persistStudioDrawing();
   }
@@ -13368,6 +13916,194 @@
       btnTestGuides.addEventListener('click', () => {
         triggerTestUpdateNotification();
       });
+    }
+
+    // ── Material Design 3 Release & Update Broadcast Center ──
+    const broadcastVersionInput = $('#broadcast-version-input');
+    const broadcastChannelSelect = $('#broadcast-channel-select');
+    const broadcastTitleInput = $('#broadcast-title-input');
+    const broadcastNotesInput = $('#broadcast-notes-input');
+    const broadcastPlatWinSetup = $('#broadcast-plat-win-setup');
+    const broadcastPlatWinPortable = $('#broadcast-plat-win-portable');
+    const broadcastPlatAndroid = $('#broadcast-plat-android');
+    const broadcastPlatWeb = $('#broadcast-plat-web');
+    const btnBroadcastAutofill = $('#btn-broadcast-autofill');
+    const btnBroadcastPreview = $('#btn-broadcast-preview');
+    const btnBroadcastCopyManifest = $('#btn-broadcast-copy-manifest');
+    const btnBroadcastSend = $('#btn-broadcast-send');
+    const broadcastStatusPanel = $('#broadcast-status-panel');
+    const broadcastStatusBadge = $('#broadcast-status-badge');
+    const broadcastStatusTimestamp = $('#broadcast-status-timestamp');
+    const broadcastStatusSummary = $('#broadcast-status-summary');
+    const broadcastStatusSteps = $('#broadcast-status-steps');
+    const btnOpenBroadcasterGuides = $('#settings-btn-open-broadcaster-guides');
+
+    function getDefaultBroadcastNotes(ver) {
+      const cleanVer = String(ver || APP_VERSION).replace(/^v/i, '');
+      return [
+        `### What's New in v${cleanVer}`,
+        '- **Material Design 3 + Google Docs & Obsidian Hybrid**: Crisp tonal surfaces, centered document page sheet toggle, and zero clutter.',
+        '- **Upgraded Universe Atlas & Map Studio**: Live territory polygon drawing, 5 map backdrops, 6 procedural world & planet generators, and clean HUD isolation.',
+        '- **Release & Update Broadcast Center**: Compose, preview, and dispatch multi-platform updates cleanly across Windows, Android, and Web.',
+        '- **100% Vault Protection**: Automatic safety snapshot created before every update.'
+      ].join('\n');
+    }
+
+    function buildBroadcastPayload() {
+      const rawTag = (broadcastVersionInput && String(broadcastVersionInput.value || '').trim()) || `v${APP_VERSION}`;
+      const normalizedTag = rawTag.startsWith('v') || rawTag.startsWith('V') ? `v${rawTag.slice(1)}` : `v${rawTag}`;
+      const cleanVer = normalizedTag.replace(/^v/i, '');
+      const channel = (broadcastChannelSelect && broadcastChannelSelect.value) || 'stable';
+      const title = (broadcastTitleInput && String(broadcastTitleInput.value || '').trim()) || `Lord Spey ${normalizedTag}`;
+      const notes = (broadcastNotesInput && String(broadcastNotesInput.value || '').trim()) || getDefaultBroadcastNotes(cleanVer);
+
+      const platforms = [];
+      const assets = [];
+      const baseDownloadUrl = `https://github.com/Dathevinci/Lordspey/releases/download/${normalizedTag}`;
+
+      const includeAllFallback = (
+        broadcastPlatWinSetup && !broadcastPlatWinSetup.checked &&
+        broadcastPlatWinPortable && !broadcastPlatWinPortable.checked &&
+        broadcastPlatAndroid && !broadcastPlatAndroid.checked &&
+        broadcastPlatWeb && !broadcastPlatWeb.checked
+      );
+
+      if (!broadcastPlatWinSetup || broadcastPlatWinSetup.checked || includeAllFallback) {
+        platforms.push('Windows Installer (.exe)');
+        assets.push({ name: `Lord.Spey.Setup.${cleanVer}.exe`, browser_download_url: `${baseDownloadUrl}/Lord.Spey.Setup.${cleanVer}.exe` });
+      }
+      if (!broadcastPlatWinPortable || broadcastPlatWinPortable.checked || includeAllFallback) {
+        platforms.push('Windows Portable (.exe)');
+        assets.push({ name: `Lord.Spey.${cleanVer}.exe`, browser_download_url: `${baseDownloadUrl}/Lord.Spey.${cleanVer}.exe` });
+      }
+      if (!broadcastPlatAndroid || broadcastPlatAndroid.checked || includeAllFallback) {
+        platforms.push('Android Mobile (.apk)');
+        assets.push({ name: 'Lord.Spey.apk', browser_download_url: `${baseDownloadUrl}/Lord.Spey.apk` });
+      }
+      if (!broadcastPlatWeb || broadcastPlatWeb.checked || includeAllFallback) {
+        platforms.push('Web App (GitHub Pages)');
+      }
+
+      const githubPublishUrl = `https://github.com/Dathevinci/Lordspey/releases/new?tag=${encodeURIComponent(normalizedTag)}&title=${encodeURIComponent(title)}&body=${encodeURIComponent(notes)}`;
+
+      return {
+        tag_name: normalizedTag,
+        latestVersion: cleanVer,
+        channel,
+        name: title,
+        body: notes,
+        platforms,
+        assets,
+        html_url: `https://github.com/Dathevinci/Lordspey/releases/tag/${normalizedTag}`,
+        githubPublishUrl,
+        publishedAt: new Date().toISOString()
+      };
+    }
+
+    function renderBroadcastStatus(payload) {
+      if (!broadcastStatusPanel) return;
+      broadcastStatusPanel.classList.remove('hidden');
+      if (broadcastStatusBadge) {
+        broadcastStatusBadge.textContent = payload.channel === 'beta'
+          ? 'BETA BROADCAST ARMED'
+          : payload.channel === 'priority'
+            ? 'PRIORITY UPDATE ARMED'
+            : 'UPDATE BROADCAST READY';
+      }
+      if (broadcastStatusTimestamp) {
+        broadcastStatusTimestamp.textContent = new Date(payload.publishedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+      if (broadcastStatusSummary) {
+        broadcastStatusSummary.innerHTML = `Prepared <strong>${escText(payload.tag_name)}</strong> (${escText(payload.platforms.join(', ') || 'All platforms')}). Live update banner and Activity Ribbon badges are now active for verification.`;
+      }
+      if (broadcastStatusSteps) {
+        broadcastStatusSteps.innerHTML = `
+          <li>✓ Release manifest generated for <strong>${escText(payload.tag_name)}</strong> (${payload.assets.length} binary targets).</li>
+          <li>✓ Update notification banner, Activity Ribbon badge, and Safe Backup modal armed.</li>
+          <li>→ <a href="${payload.githubPublishUrl}" target="_blank" rel="noopener noreferrer" class="broadcast-gh-link">Publish live to all users via GitHub Releases ↗</a></li>
+        `;
+      }
+    }
+
+    if (broadcastVersionInput && !String(broadcastVersionInput.value || '').trim()) {
+      broadcastVersionInput.value = `v${APP_VERSION}`;
+    }
+    if (broadcastNotesInput && !String(broadcastNotesInput.value || '').trim()) {
+      broadcastNotesInput.value = getDefaultBroadcastNotes(APP_VERSION);
+    }
+
+    if (btnBroadcastAutofill) {
+      btnBroadcastAutofill.addEventListener('click', () => {
+        if (broadcastVersionInput) broadcastVersionInput.value = `v${APP_VERSION}`;
+        if (broadcastTitleInput) broadcastTitleInput.value = `Lord Spey v${APP_VERSION} — Material Design 3 Studio, Google Docs Sheet & Universe Atlas`;
+        if (broadcastNotesInput) broadcastNotesInput.value = getDefaultBroadcastNotes(APP_VERSION);
+        toast(`Loaded v${APP_VERSION} release template`, 'info');
+      });
+    }
+
+    if (btnBroadcastPreview) {
+      btnBroadcastPreview.addEventListener('click', () => {
+        const payload = buildBroadcastPayload();
+        showUpdateModal({ ...payload, isDemo: true }, true);
+      });
+    }
+
+    if (btnBroadcastCopyManifest) {
+      btnBroadcastCopyManifest.addEventListener('click', async () => {
+        const payload = buildBroadcastPayload();
+        const manifestText = JSON.stringify({
+          tag_name: payload.tag_name,
+          name: payload.name,
+          channel: payload.channel,
+          platforms: payload.platforms,
+          assets: payload.assets,
+          body: payload.body,
+          publishedAt: payload.publishedAt
+        }, null, 2);
+        try {
+          if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            await navigator.clipboard.writeText(manifestText);
+          }
+          toast(`Copied ${payload.tag_name} release manifest JSON to clipboard`, 'success');
+        } catch (_) {
+          toast(`Release manifest ready for ${payload.tag_name}`, 'info');
+        }
+      });
+    }
+
+    function executeBroadcastUpdate(customPayload = null) {
+      const payload = customPayload || buildBroadcastPayload();
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('lordspey_last_broadcast', JSON.stringify(payload));
+        }
+      } catch (_) {}
+      showUpdateNotification({ ...payload, isDemo: true });
+      renderBroadcastStatus(payload);
+      toast(`Update broadcast ${payload.tag_name} armed! Click "Update Now" or publish via GitHub Releases to deliver globally.`, 'success');
+      return payload;
+    }
+
+    if (btnBroadcastSend) {
+      btnBroadcastSend.addEventListener('click', () => {
+        executeBroadcastUpdate();
+      });
+    }
+
+    if (btnOpenBroadcasterGuides) {
+      btnOpenBroadcasterGuides.addEventListener('click', () => {
+        if (typeof switchSettingsTab === 'function') {
+          switchSettingsTab('vault');
+        }
+        const studioEl = $('#update-broadcast-studio');
+        if (studioEl && typeof studioEl.scrollIntoView === 'function') {
+          studioEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      });
+    }
+
+    if (typeof window !== 'undefined') {
+      window.broadcastLordSpeyUpdate = executeBroadcastUpdate;
     }
 
     // Dashboard What's New button

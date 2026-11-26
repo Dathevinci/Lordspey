@@ -73,7 +73,13 @@ assert(landingCss.includes('.features-grid'), '.features-grid selector missing')
 assert(landingCss.includes('.spotlight-card'), '.spotlight-card selector missing');
 assert(landingCss.includes('.download-card'), '.download-card selector missing');
 assert(landingCss.includes('@media (max-width:'), 'Responsive media queries must exist');
-console.log('✓ Landing page CSS verified with minimalist palette and responsive rules');
+assert(landingCss.includes('--apple-blue: #0071e3'), 'Apple Blue CTA design token must be defined');
+assert(landingCss.includes('.section-light'), 'Alternating Apple light editorial section (.section-light) must be defined');
+assert(landingCss.includes('#f5f5f7'), 'Apple alabaster light surface (#f5f5f7) must be defined');
+assert(landingCss.includes('saturate(180%) blur(20px)'), 'Apple frosted translucent nav glass must be defined');
+assert(landingHtml.includes('id="pane-manuscript"'), 'Interactive Manuscript Sheet showcase tab must exist');
+assert(landingHtml.includes('class="section section-light"'), 'Light alabaster editorial sections must be present in docs/index.html');
+console.log('✓ Landing page CSS & Apple flagship aesthetic tokens verified with responsive rules');
 
 // 4. Verify Embedded Web Application in docs/app
 console.log('--- 4. Testing Embedded Web App (docs/app) ---');

@@ -9,7 +9,7 @@
   <link rel="shortcut icon" href="assets/favicon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css?v=2.2.0" />
 </head>
 <body>
@@ -438,6 +438,9 @@
           <button id="btn-tab-new" class="tab-new-btn" title="New Note (Ctrl+N)" aria-label="New Note">＋</button>
         </div>
         <div class="workspace-tab-actions">
+          <button id="btn-page-layout" class="tab-action-btn active" title="Toggle Google Docs Page Sheet / Wide Obsidian Canvas" aria-label="Toggle Page Sheet Layout">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+          </button>
           <button id="btn-tab-reading-mode" class="tab-action-btn" title="Toggle Reading View / Edit Mode (Ctrl+Shift+P)" aria-label="Toggle Reading View">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
           </button>
@@ -836,6 +839,9 @@
           <button id="btn-atlas-new-map" class="btn btn-sm btn-ghost" title="Create child sub-map or sibling star system / world map">
             <span>+ Sub-Map</span>
           </button>
+          <button id="btn-atlas-edit-map" class="btn btn-sm btn-ghost" title="Edit or rename current realm map">
+            <span>✏️ Edit Realm</span>
+          </button>
           <button id="btn-atlas-delete-map" class="btn btn-sm btn-ghost btn-atlas-delete hidden" title="Delete current realm map from Atlas">
             <span>🗑️</span>
           </button>
@@ -844,6 +850,9 @@
           <div class="map-action-btns">
             <button id="btn-map-drop-pin" class="btn btn-sm btn-primary" title="Click to enter pin drop mode or place a pin">
               <span>+ Add Pin</span>
+            </button>
+            <button type="button" id="btn-map-quick-region" class="btn btn-sm btn-ghost" title="Draw custom kingdom, political territory, or celestial zone border">
+              <span>🗺️ + Territory</span>
             </button>
             <button id="btn-map-paint-mode" class="btn btn-sm btn-ghost" title="Toggle Map Drawing & Painting Studio">
               <span>🎨 Paint Studio</span>
@@ -873,11 +882,25 @@
                     <div class="dropdown-item-sub">Tropical atolls &amp; coastal lagoons</div>
                   </div>
                 </button>
+                <button type="button" class="dropdown-item" data-biome="kingdoms">
+                  <span class="dropdown-item-icon">🏔️</span>
+                  <div class="dropdown-item-text">
+                    <div class="dropdown-item-title">Shattered Kingdoms &amp; Borders</div>
+                    <div class="dropdown-item-sub">Three sovereign landmasses, spine peaks &amp; rivers</div>
+                  </div>
+                </button>
                 <button type="button" class="dropdown-item" data-biome="starsystem">
                   <span class="dropdown-item-icon">☀️</span>
                   <div class="dropdown-item-text">
                     <div class="dropdown-item-title">Star System &amp; Orbits</div>
                     <div class="dropdown-item-sub">Central sun &amp; planetary orbits</div>
+                  </div>
+                </button>
+                <button type="button" class="dropdown-item" data-biome="ringedplanet">
+                  <span class="dropdown-item-icon">🪐</span>
+                  <div class="dropdown-item-text">
+                    <div class="dropdown-item-title">Ringed Planet &amp; Moons</div>
+                    <div class="dropdown-item-sub">Planetary globe, ice rings &amp; orbital moons</div>
                   </div>
                 </button>
                 <button type="button" class="dropdown-item" data-biome="hyperlanes">
@@ -919,6 +942,8 @@
                   <label for="map-celestial-theme-select">Backdrop Theme:</label>
                   <select id="map-celestial-theme-select" class="form-select form-select-xs map-celestial-select" title="Celestial Backdrop Theme">
                     <option value="standard-parchment">📜 Ancient Parchment</option>
+                    <option value="oceanic-azure">🌊 Oceanic Azure</option>
+                    <option value="obsidian-grid">🧭 Obsidian Tactical Grid</option>
                     <option value="cosmic-void">🌌 Cosmic Void</option>
                     <option value="nebula">✨ Interstellar Nebula</option>
                   </select>
@@ -993,6 +1018,13 @@
         <div id="map-placement-hint" class="map-placement-hint hidden">
           <span>Pin Placement Mode: Click anywhere on the map to drop a pin.</span>
           <button id="btn-map-cancel-drop" class="btn btn-xs btn-ghost">Cancel</button>
+        </div>
+
+        <!-- Floating territory region drawing banner when region drawing mode is on -->
+        <div id="map-region-placement-hint" class="map-placement-hint map-region-placement-hint hidden">
+          <span id="map-region-hint-text">Territory Drawing Mode: Click on the map to place border vertices (<strong id="map-region-pts-count">0</strong> pts).</span>
+          <button type="button" id="btn-map-finish-region" class="btn btn-xs btn-primary">Finish Territory ✓</button>
+          <button type="button" id="btn-map-cancel-region" class="btn btn-xs btn-ghost">Cancel</button>
         </div>
 
         <!-- Map Studio Floating Toolbar (Photoshop for Maps) -->
@@ -1296,6 +1328,8 @@
             <option value="cosmic-void">🌌 Cosmic Void (Starfield)</option>
             <option value="nebula">✨ Interstellar Nebula</option>
             <option value="standard-parchment" selected>📜 Ancient Parchment</option>
+            <option value="oceanic-azure">🌊 Oceanic Azure</option>
+            <option value="obsidian-grid">🧭 Obsidian Tactical Grid</option>
           </select>
         </div>
         <div class="modal-field" style="flex: 1;">
@@ -2234,7 +2268,7 @@
 
             <div class="settings-group">
               <h4 class="settings-group-title">Software Updates</h4>
-              <p class="settings-group-desc">Keep Lord Spey updated with the latest performance enhancements, features, and fixes.</p>
+              <p class="settings-group-desc">Keep Lord Spey updated with the latest performance enhancements, features, and fixes, or compose and broadcast a new update release to all users.</p>
               <div class="settings-action-row settings-update-row">
                 <div class="settings-version-tag">
                   <span class="version-label">Current Version:</span>
@@ -2253,6 +2287,89 @@
                   Test Notification
                 </button>
                 <span class="update-status-msg" id="settings-vault-update-status"></span>
+              </div>
+
+              <!-- Material Design 3 Release & Update Broadcast Center -->
+              <div id="update-broadcast-studio" class="update-broadcast-studio" aria-label="Release and Update Broadcast Center">
+                <div class="broadcast-studio-header">
+                  <div class="broadcast-studio-title-wrap">
+                    <span class="broadcast-studio-badge">Release Publisher</span>
+                    <h5 class="broadcast-studio-title">Broadcast Update to All Users</h5>
+                  </div>
+                  <button type="button" id="btn-broadcast-autofill" class="btn btn-xs btn-ghost" title="Load current v2.2.0 release notes template">
+                    Auto-Fill Release Notes
+                  </button>
+                </div>
+                <p class="broadcast-studio-desc">
+                  Compose, preview, and dispatch an update notification and release manifest across Windows Desktop (.exe), Android Mobile (.apk), and Web clients.
+                </p>
+
+                <div class="broadcast-form-grid">
+                  <div class="broadcast-field">
+                    <label for="broadcast-version-input">Target Version Tag</label>
+                    <input type="text" id="broadcast-version-input" class="form-input form-input-sm" value="v2.2.0" placeholder="e.g. v2.2.0" autocomplete="off" />
+                  </div>
+                  <div class="broadcast-field">
+                    <label for="broadcast-channel-select">Distribution Channel</label>
+                    <select id="broadcast-channel-select" class="form-input form-input-sm">
+                      <option value="stable" selected>Stable Release (All Users)</option>
+                      <option value="priority">Priority Update &amp; Bugfix</option>
+                      <option value="beta">Preview / Beta Channel</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="broadcast-field">
+                  <label for="broadcast-title-input">Release Headline</label>
+                  <input type="text" id="broadcast-title-input" class="form-input form-input-sm" value="Lord Spey v2.2.0 — Material Design 3 Studio, Google Docs Sheet &amp; Universe Atlas" placeholder="Release headline shown in update banner &amp; modal…" autocomplete="off" />
+                </div>
+
+                <div class="broadcast-platforms-row" role="group" aria-label="Target Distribution Platforms">
+                  <label class="broadcast-platform-chip">
+                    <input type="checkbox" id="broadcast-plat-win-setup" checked />
+                    <span>Windows Installer (.exe)</span>
+                  </label>
+                  <label class="broadcast-platform-chip">
+                    <input type="checkbox" id="broadcast-plat-win-portable" checked />
+                    <span>Windows Portable (.exe)</span>
+                  </label>
+                  <label class="broadcast-platform-chip">
+                    <input type="checkbox" id="broadcast-plat-android" checked />
+                    <span>Android Mobile (.apk)</span>
+                  </label>
+                  <label class="broadcast-platform-chip">
+                    <input type="checkbox" id="broadcast-plat-web" checked />
+                    <span>Web App (GitHub Pages)</span>
+                  </label>
+                </div>
+
+                <div class="broadcast-field">
+                  <label for="broadcast-notes-input">Release Highlights (Markdown)</label>
+                  <textarea id="broadcast-notes-input" class="form-input broadcast-notes-textarea" rows="4" placeholder="### What's New&#10;- Google Docs + Obsidian Material Design 3 UI&#10;- Interactive Custom World &amp; Universe Atlas"></textarea>
+                </div>
+
+                <div class="broadcast-actions-row">
+                  <button type="button" id="btn-broadcast-preview" class="btn btn-sm btn-secondary" title="Preview how this update banner and dialog will look for all users">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    Preview User Update Dialog
+                  </button>
+                  <button type="button" id="btn-broadcast-copy-manifest" class="btn btn-sm btn-ghost" title="Copy release JSON manifest to clipboard">
+                    Copy Release Manifest
+                  </button>
+                  <button type="button" id="btn-broadcast-send" class="btn btn-sm btn-primary" title="Broadcast and push this update notification to all users">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                    Send Update to All Users
+                  </button>
+                </div>
+
+                <div id="broadcast-status-panel" class="broadcast-status-panel hidden" role="status" aria-live="polite">
+                  <div class="broadcast-status-header">
+                    <span id="broadcast-status-badge" class="badge badge-world">BROADCAST LIVE</span>
+                    <span id="broadcast-status-timestamp" class="broadcast-status-time">Just now</span>
+                  </div>
+                  <div id="broadcast-status-summary" class="broadcast-status-summary"></div>
+                  <ul id="broadcast-status-steps" class="broadcast-status-steps"></ul>
+                </div>
               </div>
             </div>
 
@@ -2660,6 +2777,10 @@
                 <button type="button" id="settings-btn-test-update-guides" class="btn btn-ghost" title="Preview the update notification banner and dialog">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                   Test Notification
+                </button>
+                <button type="button" id="settings-btn-open-broadcaster-guides" class="btn btn-secondary" title="Open the Release &amp; Update Broadcast Center to push an update to all users">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                  Broadcast Update…
                 </button>
                 <span class="update-status-msg" id="settings-guides-update-status"></span>
               </div>

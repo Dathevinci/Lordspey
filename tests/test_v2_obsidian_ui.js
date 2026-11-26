@@ -166,5 +166,77 @@ assert(styleCss.includes('.settings-typography-preview'), 'style.css must style 
 assert(styleCss.includes('.settings-search-empty'), 'style.css must style .settings-search-empty');
 console.log('✓ Dashboard Writing Pulse, Luminescent Graph & Codex Nodes, Map HUD Docks & Bento Settings verified');
 
+// 10. Material Design 3 + Google Docs Page Sheet + Release Broadcast Center + Custom World Builder Audit
+console.log('--- 10. Material Design 3, Google Docs Page Sheet, Broadcast Center & Map World Builder ---');
+// 10a. Material Design 3 tokens & Google Docs Page Sheet toggle
+assert(indexHtml.includes('id="btn-page-layout"'), 'Missing #btn-page-layout in workspace-tabs-bar');
+assert(styleCss.includes('--md-sys-color-surface'), 'style.css must define Material Design 3 --md-sys-color-surface token');
+assert(styleCss.includes('--md-sys-color-primary'), 'style.css must define Material Design 3 --md-sys-color-primary token');
+assert(styleCss.includes('--md-sys-elevation-1'), 'style.css must define Material Design 3 --md-sys-elevation-1 token');
+assert(styleCss.includes('--md-sys-shape-corner-full'), 'style.css must define Material Design 3 --md-sys-shape-corner-full token');
+assert(styleCss.includes('.editor-area.page-sheet-mode'), 'style.css must style Google Docs .editor-area.page-sheet-mode');
+assert(appJsRaw.includes('function applyPageLayoutMode(mode)'), 'app.js must implement applyPageLayoutMode(mode)');
+
+// 10b. Material Design 3 Release & Update Broadcast Center
+assert(indexHtml.includes('id="update-broadcast-studio"'), 'Missing #update-broadcast-studio in Settings');
+assert(indexHtml.includes('id="broadcast-version-input"'), 'Missing #broadcast-version-input');
+assert(indexHtml.includes('id="broadcast-channel-select"'), 'Missing #broadcast-channel-select');
+assert(indexHtml.includes('id="broadcast-title-input"'), 'Missing #broadcast-title-input');
+assert(indexHtml.includes('id="broadcast-notes-input"'), 'Missing #broadcast-notes-input');
+assert(indexHtml.includes('id="btn-broadcast-autofill"'), 'Missing #btn-broadcast-autofill');
+assert(indexHtml.includes('id="btn-broadcast-preview"'), 'Missing #btn-broadcast-preview');
+assert(indexHtml.includes('id="btn-broadcast-copy-manifest"'), 'Missing #btn-broadcast-copy-manifest');
+assert(indexHtml.includes('id="btn-broadcast-send"'), 'Missing #btn-broadcast-send');
+assert(indexHtml.includes('id="broadcast-status-panel"'), 'Missing #broadcast-status-panel');
+assert(indexHtml.includes('id="settings-btn-open-broadcaster-guides"'), 'Missing #settings-btn-open-broadcaster-guides');
+assert(appJsRaw.includes('window.broadcastLordSpeyUpdate = executeBroadcastUpdate'), 'app.js must expose window.broadcastLordSpeyUpdate');
+assert(styleCss.includes('.update-broadcast-studio'), 'style.css must style .update-broadcast-studio');
+
+// 10c. Map Custom World & Universe Builder Bugfixes & Enhancements
+assert(indexHtml.includes('id="btn-atlas-edit-map"'), 'Missing #btn-atlas-edit-map (Edit Realm) button');
+assert(indexHtml.includes('id="btn-map-quick-region"'), 'Missing #btn-map-quick-region (+ Territory) button');
+assert(indexHtml.includes('id="map-region-placement-hint"'), 'Missing #map-region-placement-hint banner');
+assert(indexHtml.includes('id="btn-map-finish-region"'), 'Missing #btn-map-finish-region button');
+assert(indexHtml.includes('id="btn-map-cancel-region"'), 'Missing #btn-map-cancel-region button');
+assert(indexHtml.includes('data-biome="kingdoms"'), 'Missing Shattered Kingdoms biome preset');
+assert(indexHtml.includes('data-biome="ringedplanet"'), 'Missing Ringed Planet & Moons biome preset');
+assert(indexHtml.includes('value="oceanic-azure"'), 'Missing Oceanic Azure map backdrop theme');
+assert(indexHtml.includes('value="obsidian-grid"'), 'Missing Obsidian Tactical Grid map backdrop theme');
+assert(appJsRaw.includes('function isMapHudElement(target)'), 'app.js must implement isMapHudElement(target) to prevent HUD click bleed');
+assert(appJsRaw.includes('function updateMapRegionDrawingUI()'), 'app.js must implement updateMapRegionDrawingUI()');
+assert(appJsRaw.includes('function finishMapRegionDrawing()'), 'app.js must implement finishMapRegionDrawing()');
+assert(styleCss.includes('.map-region-draft-poly'), 'style.css must style .map-region-draft-poly');
+assert(styleCss.includes('.map-region-draft-vertex'), 'style.css must style .map-region-draft-vertex');
+
+// Verify Storage multi-map isolation and title/name consistency
+for (const k of Object.keys(mockStorage)) delete mockStorage[k];
+const cleanReg = StorageModule.getMapRegistry();
+assert.strictEqual(cleanReg.length, 1, 'Fresh registry must contain 1 default root map');
+assert.strictEqual(cleanReg[0].title, 'Known Realm', 'Default root map must have title populated so dropdown is never blank');
+assert.strictEqual(cleanReg[0].name, 'Known Realm', 'Default root map must have name populated');
+
+// Customize root map and ensure newly created sub-map is NOT contaminated by root map's shape/theme
+StorageModule.saveMap({ shape: 'oval', width: 2400, height: 1000, celestialTheme: 'nebula' });
+const subWorld = StorageModule.saveMapToRegistry({
+  title: 'Aurelia Prime',
+  tier: 'world',
+  parentId: 'default-map',
+  celestialTheme: 'oceanic-azure'
+});
+const subWorldData = StorageModule.getMap(subWorld.id);
+assert.strictEqual(subWorldData.title, 'Aurelia Prime', 'Sub-map must preserve its own title');
+assert.strictEqual(subWorldData.celestialTheme, 'oceanic-azure', 'Sub-map must preserve its own backdrop theme without root contamination');
+assert.strictEqual(subWorldData.shape, 'landscape', 'Sub-map must start with clean default landscape shape rather than inheriting active root map oval shape');
+
+// 10d. Apple Cupertino Landing Page verification
+const docsIndexHtml = fs.readFileSync(path.join(__dirname, '..', 'docs', 'index.html'), 'utf8');
+const docsLandingCss = fs.readFileSync(path.join(__dirname, '..', 'docs', 'css', 'landing.css'), 'utf8');
+assert(docsIndexHtml.includes('class="section section-light"'), 'docs/index.html must include alternating Apple alabaster light editorial sections');
+assert(docsIndexHtml.includes('class="mockup-doc-sheet"'), 'docs/index.html showcase must depict Google Docs Page Sheet inside Obsidian Vault');
+assert(docsLandingCss.includes('--apple-blue: #0071e3'), 'docs/css/landing.css must define signature Apple Blue CTA token');
+assert(docsLandingCss.includes('.mockup-doc-sheet'), 'docs/css/landing.css must style .mockup-doc-sheet');
+assert(docsLandingCss.includes('saturate(180%) blur(20px)'), 'docs/css/landing.css must style Apple frosted translucent global navigation');
+console.log('✓ Material Design 3, Google Docs Page Sheet, Broadcast Center, Map World Builder & Apple Landing Page verified');
+
 console.log('\n=== ALL v2.0 OBSIDIAN UI & UNIVERSE ATLAS TESTS PASSED (100%) ===\n');
 

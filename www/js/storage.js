@@ -1050,7 +1050,16 @@ Confidential author reference sheet for character backstories, plot twists, psyc
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed;
+          return parsed.map(m => {
+            const resolvedTitle = (m && (m.title || m.name)) || 'Known Realm';
+            const resolvedParent = (m && (m.parentMapId !== undefined ? m.parentMapId : m.parentId)) || null;
+            return Object.assign({}, m, {
+              name: resolvedTitle,
+              title: resolvedTitle,
+              parentMapId: resolvedParent,
+              parentId: resolvedParent
+            });
+          });
         }
       }
     } catch {
@@ -1065,11 +1074,14 @@ Confidential author reference sheet for character backstories, plot twists, psyc
 
     const shape = (rawData && rawData.shape) || getMapShape() || 'landscape';
     const dims = getDimensionsForShape(shape, rawData && rawData.width, rawData && rawData.height);
+    const defaultTitle = (rawData && (rawData.title || rawData.name)) || 'Known Realm';
     const defaultRootMap = {
       id: 'default',
-      name: (rawData && rawData.name) || 'Known Realm',
+      name: defaultTitle,
+      title: defaultTitle,
       tier: (rawData && rawData.tier) || 'world',
       parentMapId: null,
+      parentId: null,
       description: 'Primary world cartography and celestial atlas tier.',
       shape,
       width: dims.width,
@@ -1170,7 +1182,7 @@ Confidential author reference sheet for character backstories, plot twists, psyc
     const validTiers = ['galaxy', 'system', 'world', 'local'];
     const tier = validTiers.includes(mapMeta.tier) ? mapMeta.tier : 'world';
 
-    const validCelestialThemes = ['standard-parchment', 'cosmic-void', 'nebula'];
+    const validCelestialThemes = ['standard-parchment', 'cosmic-void', 'nebula', 'oceanic-azure', 'obsidian-grid'];
     const celestialTheme = validCelestialThemes.includes(mapMeta.celestialTheme)
       ? mapMeta.celestialTheme
       : ((tier === 'galaxy' || tier === 'system') ? 'cosmic-void' : 'standard-parchment');
@@ -1182,13 +1194,14 @@ Confidential author reference sheet for character backstories, plot twists, psyc
     const dims = getDimensionsForShape(mapMeta.shape || 'landscape', mapMeta.width, mapMeta.height);
 
     const mapTitle = typeof mapMeta.title === 'string' && mapMeta.title.trim() ? mapMeta.title.trim() : (typeof mapMeta.name === 'string' && mapMeta.name.trim() ? mapMeta.name.trim() : 'Unnamed Map');
+    const resolvedParent = mapMeta.parentMapId !== undefined ? (mapMeta.parentMapId || null) : (mapMeta.parentId || null);
     const updated = {
       id,
       name: mapTitle,
       title: mapTitle,
       tier,
-      parentMapId: mapMeta.parentMapId || mapMeta.parentId || null,
-      parentId: mapMeta.parentMapId || mapMeta.parentId || null,
+      parentMapId: resolvedParent,
+      parentId: resolvedParent,
       description: typeof mapMeta.description === 'string' ? mapMeta.description : '',
       shape: mapMeta.shape || 'landscape',
       width: typeof mapMeta.width === 'number' ? mapMeta.width : dims.width,
@@ -1210,12 +1223,51 @@ Confidential author reference sheet for character backstories, plot twists, psyc
     }
     _saveMapRegistry(reg);
 
+    // Ensure isolated map data key is initialized or updated with registry metadata
+    try {
+      const dedicatedKey = `lordspey_map_data_${id}`;
+      const existingDedicatedRaw = localStorage.getItem(dedicatedKey);
+      const existingDedicated = existingDedicatedRaw ? JSON.parse(existingDedicatedRaw) : null;
+      const syncedDedicated = Object.assign(
+        {
+          id,
+          drawingData: null,
+          layers: []
+        },
+        existingDedicated || {},
+        {
+          id,
+          name: updated.name,
+          title: updated.title,
+          tier: updated.tier,
+          parentMapId: updated.parentMapId,
+          parentId: updated.parentId,
+          description: updated.description,
+          shape: updated.shape,
+          width: updated.width,
+          height: updated.height,
+          customWidth: updated.customWidth,
+          customHeight: updated.customHeight,
+          aspectRatio: updated.aspectRatio,
+          boundaryShape: updated.boundaryShape,
+          celestialTheme: updated.celestialTheme,
+          orbitalRings: updated.orbitalRings,
+          updatedAt: Date.now()
+        }
+      );
+      localStorage.setItem(dedicatedKey, JSON.stringify(syncedDedicated));
+    } catch {}
+
     // If saving active map, update current map data metadata as well
     if (getActiveMapId() === id) {
       try {
         const cur = getMap();
         saveMap({
           ...cur,
+          name: updated.name,
+          title: updated.title,
+          tier: updated.tier,
+          parentMapId: updated.parentMapId,
           shape: updated.shape,
           width: updated.width,
           height: updated.height,
@@ -1493,7 +1545,9 @@ Confidential author reference sheet for character backstories, plot twists, psyc
     try {
       const storageKey = (mapId === activeId) ? MAP_DATA_KEY : `lordspey_map_data_${mapId}`;
       let raw = localStorage.getItem(storageKey);
-      if (!raw && mapId !== activeId) {
+      if (!raw && mapId === activeId) {
+        raw = localStorage.getItem(`lordspey_map_data_${mapId}`);
+      } else if (!raw && mapId === 'default' && activeId === 'default') {
         raw = localStorage.getItem(MAP_DATA_KEY);
       }
       const parsed = raw ? JSON.parse(raw) : {};
@@ -1512,8 +1566,9 @@ Confidential author reference sheet for character backstories, plot twists, psyc
       const celestialTheme = parsed.celestialTheme || (regMap && regMap.celestialTheme) || ((tier === 'galaxy' || tier === 'system') ? 'cosmic-void' : 'standard-parchment');
       const orbitalRings = parsed.orbitalRings !== undefined ? parsed.orbitalRings : (regMap && regMap.orbitalRings !== undefined ? regMap.orbitalRings : (tier === 'system'));
 
-      const mapName = parsed.name || (regMap && (regMap.name || regMap.title)) || 'Known Realm';
+      const mapName = parsed.title || parsed.name || (regMap && (regMap.title || regMap.name)) || 'Known Realm';
       const mapParent = parsed.parentMapId !== undefined ? parsed.parentMapId : (regMap ? (regMap.parentMapId || regMap.parentId) : null);
+      const mapDesc = parsed.description !== undefined ? parsed.description : (regMap && regMap.description ? regMap.description : '');
       return {
         id: mapId,
         name: mapName,
@@ -1521,6 +1576,7 @@ Confidential author reference sheet for character backstories, plot twists, psyc
         tier,
         parentMapId: mapParent,
         parentId: mapParent,
+        description: mapDesc,
         celestialTheme,
         orbitalRings,
         shape,
@@ -1651,10 +1707,12 @@ Confidential author reference sheet for character backstories, plot twists, psyc
       const tier = mapData.tier || current.tier || 'world';
       const celestialTheme = mapData.celestialTheme || current.celestialTheme || ((tier === 'galaxy' || tier === 'system') ? 'cosmic-void' : 'standard-parchment');
       const orbitalRings = mapData.orbitalRings !== undefined ? mapData.orbitalRings : (current.orbitalRings || false);
+      const mapTitle = mapData.title || mapData.name || current.title || current.name || 'Known Realm';
 
       const toStore = {
         id: mapId,
-        name: mapData.name || current.name || 'Known Realm',
+        name: mapTitle,
+        title: mapTitle,
         tier,
         parentMapId: mapData.parentMapId !== undefined ? mapData.parentMapId : current.parentMapId,
         celestialTheme,
@@ -1696,6 +1754,8 @@ Confidential author reference sheet for character backstories, plot twists, psyc
         if (existingIdx !== -1) {
           reg[existingIdx] = {
             ...reg[existingIdx],
+            name: toStore.name,
+            title: toStore.title,
             shape: toStore.shape,
             width: toStore.width,
             height: toStore.height,
@@ -1707,7 +1767,6 @@ Confidential author reference sheet for character backstories, plot twists, psyc
             orbitalRings: toStore.orbitalRings,
             updatedAt: Date.now()
           };
-          if (mapData.name) reg[existingIdx].name = mapData.name;
           if (mapData.tier) reg[existingIdx].tier = mapData.tier;
           _saveMapRegistry(reg);
         }

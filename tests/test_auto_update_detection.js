@@ -491,6 +491,45 @@ const path = require('path');
   window.closeLordSpeyUpdateModal();
   console.log('✓ Windows NSIS installer and Android named APK direct download URLs verified');
 
+  // 14. Testing Material Design 3 Release & Update Broadcast Center
+  console.log('--- 14. Testing Release & Update Broadcast Center (Compose, Preview & Send to All Users) ---');
+  assert.strictEqual(typeof window.broadcastLordSpeyUpdate, 'function', 'window.broadcastLordSpeyUpdate must be exported');
+  const broadcastVer = getOrCreateElement('broadcast-version-input');
+  const broadcastChan = getOrCreateElement('broadcast-channel-select');
+  const broadcastTitle = getOrCreateElement('broadcast-title-input');
+  const broadcastNotes = getOrCreateElement('broadcast-notes-input');
+  const broadcastStatusPanel = getOrCreateElement('broadcast-status-panel');
+  const broadcastStatusSummary = getOrCreateElement('broadcast-status-summary');
+  const broadcastStatusSteps = getOrCreateElement('broadcast-status-steps');
+  const btnBroadcastAutofill = getOrCreateElement('btn-broadcast-autofill');
+  const btnBroadcastSend = getOrCreateElement('btn-broadcast-send');
+
+  broadcastVer.value = '';
+  btnBroadcastAutofill.click();
+  assert.strictEqual(broadcastVer.value, 'v2.2.0', 'Auto-fill must populate current version tag');
+  assert(broadcastNotes.value.includes('Material Design 3'), 'Auto-fill must populate structured Markdown highlights');
+
+  broadcastVer.value = 'v2.4.0';
+  broadcastChan.value = 'priority';
+  broadcastTitle.value = 'Lord Spey v2.4.0 — Cosmic Broadcast';
+  broadcastNotes.value = '### Release v2.4.0\n- Clean broadcast pipeline\n- Improved world cartography';
+  getOrCreateElement('broadcast-plat-win-setup').checked = true;
+  getOrCreateElement('broadcast-plat-win-portable').checked = true;
+  getOrCreateElement('broadcast-plat-android').checked = true;
+  getOrCreateElement('broadcast-plat-web').checked = true;
+  btnBroadcastSend.click();
+
+  assert(!broadcastStatusPanel.classList.contains('hidden'), 'Broadcast status panel must appear after sending update');
+  assert(broadcastStatusSummary.innerHTML.includes('v2.4.0'), 'Status summary must reference broadcast tag v2.4.0');
+  assert(broadcastStatusSteps.innerHTML.includes('github.com/Dathevinci/Lordspey/releases/new'), 'Status steps must provide direct GitHub Releases publish link');
+  assert(!banner.classList.contains('hidden'), 'Sending update broadcast must arm live update banner');
+  assert.strictEqual(bannerVer.textContent, 'v2.4.0', 'Update banner must reflect broadcasted tag v2.4.0');
+  const savedBroadcast = JSON.parse(mockLocalStorage['lordspey_last_broadcast'] || '{}');
+  assert.strictEqual(savedBroadcast.tag_name, 'v2.4.0', 'Broadcast manifest must persist to localStorage');
+  assert.strictEqual(savedBroadcast.assets.length, 3, 'Broadcast manifest must contain all 3 binary platform assets');
+  assert.strictEqual(savedBroadcast.platforms.length, 4, 'Broadcast manifest must target all 4 platforms');
+  console.log('✓ Release & Update Broadcast Center verified: auto-fill, manifest persistence, banner arming, and GitHub publish link');
+
   console.log('\n=== ALL AUTO-UPDATE DETECTION TESTS PASSED (100%) ===\n');
 })().catch(err => {
   console.error('\n❌ Test suite failed:', err);
