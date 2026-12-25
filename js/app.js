@@ -465,7 +465,7 @@
       }
       return;
     }
-    if (typeof window !== 'undefined' && window.CSS && CSS.supports && CSS.supports('field-sizing', 'content')) {
+    if (typeof window !== 'undefined' && window.CSS && typeof window.CSS.supports === 'function' && window.CSS.supports('field-sizing', 'content')) {
       return;
     }
     if (noteBody.style) {
@@ -704,6 +704,25 @@
   let currentAccentTheme  = 'crimson';
   let currentBaseTheme       = 'dark';
   let currentAnimatedTheme   = 'none';
+  let currentWorkspaceView   = 'home';
+
+  function emitLordSpeyEvent(name, detail = {}) {
+    try {
+      if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
+      let ev;
+      if (typeof CustomEvent === 'function') {
+        ev = new CustomEvent(name, { detail });
+      } else if (typeof Event === 'function') {
+        ev = new Event(name);
+        ev.detail = detail;
+      } else {
+        ev = { type: name, detail };
+      }
+      window.dispatchEvent(ev);
+    } catch (_) {
+      // Safe fallback in minimal Node DOM mocks
+    }
+  }
   let isFocusAutohideEnabled = true;
   let isMapRegionDrawingMode = false;
   let currentMapRegionPoints = [];
@@ -951,6 +970,12 @@
         renderDefaultMap();
       }
     }
+    emitLordSpeyEvent('lordspey:themechange', {
+      theme: currentBaseTheme,
+      baseTheme: currentBaseTheme,
+      accentTheme: currentAccentTheme,
+      animatedTheme: currentAnimatedTheme
+    });
   }
 
   function applyBaseTheme(themeName) {
@@ -984,6 +1009,12 @@
     if (typeof renderCodexWeb === 'function' && codexModal && !codexModal.classList.contains('hidden') && codexMode === 'web') {
       renderCodexWeb(lastCodexChars, lastCodexRels);
     }
+    emitLordSpeyEvent('lordspey:themechange', {
+      theme: currentBaseTheme,
+      baseTheme: currentBaseTheme,
+      accentTheme: currentAccentTheme,
+      animatedTheme: currentAnimatedTheme
+    });
   }
 
   function applyCustomAccent(hex) {
@@ -1015,6 +1046,13 @@
       if (card && card.classList && typeof card.classList.remove === 'function') {
         card.classList.remove('active');
       }
+    });
+    emitLordSpeyEvent('lordspey:themechange', {
+      theme: currentBaseTheme,
+      baseTheme: currentBaseTheme,
+      accentTheme: currentAccentTheme,
+      customAccent: hex,
+      animatedTheme: currentAnimatedTheme
     });
   }
 
@@ -1285,6 +1323,12 @@
     } else {
       startAmbientAnimation(valid);
     }
+    emitLordSpeyEvent('lordspey:themechange', {
+      theme: currentBaseTheme,
+      baseTheme: currentBaseTheme,
+      accentTheme: currentAccentTheme,
+      animatedTheme: currentAnimatedTheme
+    });
   }
 
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
@@ -1505,16 +1549,20 @@
       saveNow();
     }
     activeNoteId = null;
+    currentWorkspaceView = 'home';
     mainMenu.classList.remove('hidden');
     editorArea.classList.add('hidden');
     outlineDrawer.classList.add('hidden');
     $$('.nav-link').forEach(l => l.classList.remove('active'));
     renderMainMenuRecent();
+    emitLordSpeyEvent('lordspey:viewchange', { view: 'home', activeNoteId: null });
   }
 
   function showEditor() {
+    currentWorkspaceView = 'editor';
     mainMenu.classList.add('hidden');
     editorArea.classList.remove('hidden');
+    emitLordSpeyEvent('lordspey:viewchange', { view: 'editor', activeNoteId });
   }
 
   function renderMainMenuRecent() {
@@ -1553,15 +1601,19 @@
     if (menuRecentSection) menuRecentSection.classList.remove('hidden');
     const sorted = [...all].sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0)).slice(0, 6);
 
-    menuRecentGrid.innerHTML = sorted.map(n => `
+    menuRecentGrid.innerHTML = sorted.map(n => {
+      const wCount = (n.body || '').trim() ? (n.body || '').trim().split(/\s+/).filter(Boolean).length : 0;
+      return `
       <div class="menu-recent-card" data-id="${n.id}" role="button" tabindex="0" title="Open ${escText(n.title || 'Untitled')}">
         <div class="menu-recent-header">
           <span class="menu-recent-card-title">${escText(n.title || 'Untitled')}</span>
           <span class="badge badge-${n.category || 'draft'}">${n.category || 'draft'}</span>
         </div>
         <div class="menu-recent-card-preview">${escText((n.body || '').replace(/^[#\s*>-]+/gm, '').slice(0, 65) || 'Empty document')}</div>
+        <div class="menu-recent-meta text-xs text-muted">${wCount.toLocaleString()}w</div>
       </div>
-    `).join('');
+    `;
+    }).join('');
 
     $$('.menu-recent-card', menuRecentGrid).forEach(card => {
       card.addEventListener('click', () => {
@@ -1744,14 +1796,17 @@
     sidebarToggle.addEventListener('click', () => {
       sidebar.classList.add('collapsed');
       if (btnRibbonVault) btnRibbonVault.classList.remove('active');
+      emitLordSpeyEvent('lordspey:sidebar', { collapsed: true });
     });
     sidebarExpand.addEventListener('click', () => {
       sidebar.classList.remove('collapsed');
       if (btnRibbonVault) btnRibbonVault.classList.add('active');
+      emitLordSpeyEvent('lordspey:sidebar', { collapsed: false });
     });
     sidebarBackdrop.addEventListener('click', () => {
       sidebar.classList.add('collapsed');
       if (btnRibbonVault) btnRibbonVault.classList.remove('active');
+      emitLordSpeyEvent('lordspey:sidebar', { collapsed: true });
     });
 
     // ── Obsidian Activity Ribbon (v2.1.2) ──
@@ -1849,6 +1904,7 @@
           localStorage.setItem('lordspey_page_layout', useSheet ? 'sheet' : 'wide');
         }
       } catch (_) {}
+      emitLordSpeyEvent('lordspey:pagelayout', { mode: useSheet ? 'sheet' : 'wide', isSheet: useSheet });
     }
 
     try {
@@ -1936,6 +1992,8 @@
         openNote(link.dataset.id);
         if (window.innerWidth <= 768) {
           sidebar.classList.add('collapsed');
+          if (btnRibbonVault) btnRibbonVault.classList.remove('active');
+          emitLordSpeyEvent('lordspey:sidebar', { collapsed: true });
         }
       });
     });
@@ -2849,6 +2907,7 @@
     if (findReplaceBar && !findReplaceBar.classList.contains('hidden')) {
       performFind(true);
     }
+    emitLordSpeyEvent('lordspey:noteopened', { noteId: id, note });
   }
 
   function createNoteFromModal() {
@@ -2912,6 +2971,10 @@
     if (previewMode || splitMode) {
       notePreview.innerHTML = Markdown.render(noteBody.value);
     }
+    emitLordSpeyEvent('lordspey:notesaved', {
+      noteId: activeNoteId,
+      note: (typeof Storage !== 'undefined' && typeof Storage.getNote === 'function') ? Storage.getNote(activeNoteId) : null
+    });
   }
 
   // ── Live Split-View Mode ──
@@ -4028,7 +4091,12 @@
   }
 
   function skipTutorial() {
-    localStorage.setItem('lordspey_tutorial_seen', 'true');
+    if (tutorialOverlay && tutorialOverlay.classList && tutorialOverlay.classList.contains('hidden')) {
+      return;
+    }
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem('lordspey_tutorial_seen', 'true');
+    } catch (_) {}
     closeTutorial();
     toast('Tutorial completed. Access it anytime via the top guide icon.', 'info');
   }
@@ -4190,8 +4258,9 @@
     zenMode = !zenMode;
     document.body.classList.toggle('zen-mode', zenMode);
     document.body.classList.toggle('focus-mode', zenMode);
-    btnZen.classList.toggle('active', zenMode);
+    if (btnZen && btnZen.classList) btnZen.classList.toggle('active', zenMode);
     toast(zenMode ? 'Focus Mode enabled' : 'Focus Mode exited', 'info');
+    emitLordSpeyEvent('lordspey:zenmode', { active: zenMode });
   }
 
   // ── Format bar ──
@@ -4263,53 +4332,428 @@
     }
   }
 
-  // ── Quick Switcher (Ctrl+K / Ctrl+O) ──
+  // ── Smart Quick Switcher & Command Palette (Ctrl+K / Ctrl+O) ──
+  function getSwitcherQuickActions() {
+    const isSheet = editorArea ? editorArea.classList.contains('page-sheet-mode') : true;
+    const actions = [
+      {
+        id: 'act-new-chapter',
+        type: 'action',
+        title: 'New Chapter',
+        subtitle: 'Create a fresh manuscript chapter and start writing',
+        badge: 'Action',
+        badgeClass: 'badge-chapter',
+        keywords: 'create write manuscript chapter scene new',
+        run: () => {
+          const note = Storage.createNote({ title: 'Untitled Chapter', category: 'chapter', body: '# Untitled Chapter\n\n' });
+          renderSidebar();
+          openNote(note.id);
+          toast('Created new chapter', 'success');
+          setTimeout(() => { if (noteTitle && noteTitle.focus) { noteTitle.focus(); if (noteTitle.select) noteTitle.select(); } }, 80);
+        }
+      },
+      {
+        id: 'act-new-lore',
+        type: 'action',
+        title: 'New Lore Entry',
+        subtitle: 'Document a faction, relic, magic rule, or legend',
+        badge: 'Action',
+        badgeClass: 'badge-lore',
+        keywords: 'create lore entry wiki note',
+        run: () => openNewNoteModal('lore')
+      },
+      {
+        id: 'act-map-creator',
+        type: 'action',
+        title: 'Open Map Creator',
+        subtitle: 'Launch Universe Atlas & Guided Procedural Map Studio',
+        badge: 'Atlas',
+        badgeClass: 'badge-world',
+        keywords: 'map creator world atlas universe wizard cartography draw',
+        run: () => {
+          openMapView();
+          if (typeof window !== 'undefined' && window.MapCreatorPro && typeof window.MapCreatorPro.openWizard === 'function') {
+            setTimeout(() => window.MapCreatorPro.openWizard(), 60);
+          }
+        }
+      },
+      {
+        id: 'act-open-graph',
+        type: 'action',
+        title: 'Open Galaxy Graph',
+        subtitle: 'Explore Obsidian-style wiki-link constellations (Ctrl+G)',
+        badge: 'Graph',
+        badgeClass: 'badge-atlas',
+        keywords: 'graph cosmos obsidian nodes links network',
+        run: () => openGraphView()
+      },
+      {
+        id: 'act-open-codex',
+        type: 'action',
+        title: 'Open Character Codex',
+        subtitle: 'Browse cast dossiers & relationship web (Ctrl+U)',
+        badge: 'Codex',
+        badgeClass: 'badge-lore',
+        keywords: 'codex characters cast relationships dossiers',
+        run: () => openCodexView()
+      },
+      {
+        id: 'act-open-timeline',
+        type: 'action',
+        title: 'Open Chronology Timeline',
+        subtitle: 'View historical eras & narrative milestones (Ctrl+T)',
+        badge: 'Timeline',
+        badgeClass: 'badge-chapter',
+        keywords: 'timeline chronology history events eras',
+        run: () => openTimelineView()
+      },
+      {
+        id: 'act-toggle-page-sheet',
+        type: 'action',
+        title: isSheet ? 'Switch to Wide Obsidian Canvas' : 'Toggle Page Sheet Layout',
+        subtitle: 'Alternate between Google Docs Page Sheet and Wide Canvas',
+        badge: 'Editor',
+        badgeClass: 'badge-draft',
+        keywords: 'toggle page sheet wide canvas layout docs editor',
+        run: () => {
+          if (typeof window !== 'undefined' && typeof window.applyPageLayoutMode === 'function') {
+            const cur = editorArea ? editorArea.classList.contains('page-sheet-mode') : true;
+            window.applyPageLayoutMode(cur ? 'wide' : 'sheet');
+            toast(cur ? 'Switched to Wide Obsidian Canvas' : 'Switched to Google Docs Page Sheet', 'info');
+          }
+        }
+      },
+      {
+        id: 'act-toggle-focus',
+        type: 'action',
+        title: zenMode ? 'Exit Focus Mode' : 'Toggle Focus Mode',
+        subtitle: 'Distraction-free Zen writing surface (Ctrl+Shift+F)',
+        badge: 'Focus',
+        badgeClass: 'badge-draft',
+        keywords: 'zen focus mode distraction free fullscreen',
+        run: () => toggleZenMode()
+      },
+      {
+        id: 'act-sprint-goal',
+        type: 'action',
+        title: 'Writing Sprint & Daily Goal',
+        subtitle: 'Configure target word goal or launch 20-min writing sprint',
+        badge: 'Sprint',
+        badgeClass: 'badge-chapter',
+        keywords: 'sprint timer goal words target pomodoro',
+        run: () => openGoalModal()
+      },
+      {
+        id: 'act-export-spey',
+        type: 'action',
+        title: 'Export .spey Vault',
+        subtitle: 'Download complete manuscript, lore, maps & codex bundle',
+        badge: 'Vault',
+        badgeClass: 'badge-world',
+        keywords: 'export backup save spey package download vault',
+        run: () => handleExportSpey()
+      },
+      {
+        id: 'act-settings',
+        type: 'action',
+        title: 'Open Project Settings',
+        subtitle: 'Themes, typography, vault backup & shortcuts (Ctrl+,)',
+        badge: 'Settings',
+        badgeClass: 'badge-draft',
+        keywords: 'settings preferences themes font dark light sepia',
+        run: () => openProjectSettingsModal('vault')
+      },
+      {
+        id: 'act-theme-dark',
+        type: 'action',
+        title: 'Theme: Obsidian Dark',
+        subtitle: 'Switch workspace to Dark base theme',
+        badge: 'Theme',
+        badgeClass: 'badge-draft',
+        keywords: 'theme dark night mode appearance',
+        run: () => { applyBaseTheme('dark'); toast('Switched to Dark theme', 'info'); }
+      },
+      {
+        id: 'act-theme-light',
+        type: 'action',
+        title: 'Theme: Daylight Paper',
+        subtitle: 'Switch workspace to Light base theme',
+        badge: 'Theme',
+        badgeClass: 'badge-draft',
+        keywords: 'theme light day mode white appearance',
+        run: () => { applyBaseTheme('light'); toast('Switched to Light theme', 'info'); }
+      },
+      {
+        id: 'act-theme-sepia',
+        type: 'action',
+        title: 'Theme: Warm Parchment (Sepia)',
+        subtitle: 'Switch workspace to Sepia reading theme',
+        badge: 'Theme',
+        badgeClass: 'badge-draft',
+        keywords: 'theme sepia parchment warm book appearance',
+        run: () => { applyBaseTheme('sepia'); toast('Switched to Sepia theme', 'info'); }
+      },
+      {
+        id: 'act-home',
+        type: 'action',
+        title: 'Go to Home Dashboard',
+        subtitle: 'Return to Writing Pulse, Recent Notes & Worldbuilding Suite',
+        badge: 'Home',
+        badgeClass: 'badge-draft',
+        keywords: 'home dashboard main menu overview',
+        run: () => { setActiveWorkspaceView('home'); showMainMenu(); }
+      }
+    ];
+    if (activeNoteId) {
+      actions.splice(7, 0, {
+        id: 'act-toggle-split',
+        type: 'action',
+        title: splitMode ? 'Close Split View' : 'Toggle Live Split View',
+        subtitle: 'Side-by-side Markdown editing & live rendered prose (Ctrl+\\)',
+        badge: 'Editor',
+        badgeClass: 'badge-draft',
+        keywords: 'split view preview side by side',
+        run: () => toggleSplitView()
+      });
+    }
+    return actions;
+  }
+
+  function getEnhancedSwitcherItems(rawQuery = '') {
+    const trimmed = String(rawQuery || '').trim();
+    const prefix = trimmed.charAt(0);
+    let scope = 'all';
+    let q = trimmed.toLowerCase();
+
+    if (prefix === '>') { scope = 'action'; q = trimmed.slice(1).trim().toLowerCase(); }
+    else if (prefix === '@') { scope = 'character'; q = trimmed.slice(1).trim().toLowerCase(); }
+    else if (prefix === '#') { scope = 'timeline'; q = trimmed.slice(1).trim().toLowerCase(); }
+    else if (prefix === '~') { scope = 'map'; q = trimmed.slice(1).trim().toLowerCase(); }
+
+    const notes = (Storage.getAllNotes ? Storage.getAllNotes() : []).slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const chars = Storage.getAllCharacters ? Storage.getAllCharacters() : [];
+    const events = Storage.getAllTimelineEvents ? Storage.getAllTimelineEvents() : [];
+    const maps = Storage.getMapRegistry ? Storage.getMapRegistry() : [];
+    const actions = getSwitcherQuickActions();
+
+    const results = [];
+
+    if (!q && scope === 'all') {
+      notes.slice(0, 8).forEach(n => {
+        results.push({
+          id: n.id,
+          type: 'note',
+          title: n.title || 'Untitled',
+          subtitle: (n.body || '').replace(/^[#\s*>-]+/gm, '').slice(0, 72) || 'Empty document',
+          badge: n.category || 'draft',
+          badgeClass: `badge-${n.category || 'draft'}`,
+          category: n.category || 'draft',
+          payload: n,
+          score: 100
+        });
+      });
+      actions.slice(0, 6).forEach(act => {
+        results.push({
+          id: act.id,
+          type: 'action',
+          title: act.title,
+          subtitle: act.subtitle,
+          badge: act.badge,
+          badgeClass: act.badgeClass,
+          payload: act,
+          score: 50
+        });
+      });
+      return results;
+    }
+
+    const scoreText = (primary, secondary = '') => {
+      if (!q) return 60;
+      const p = String(primary || '').toLowerCase();
+      const s = String(secondary || '').toLowerCase();
+      if (p === q) return 120;
+      if (p.startsWith(q)) return 105;
+      if (p.includes(q)) return 90;
+      if (s.includes(q)) return 65;
+      return 0;
+    };
+
+    if (scope === 'all' || scope === 'note') {
+      notes.forEach(n => {
+        const bodyClean = (n.body || '').replace(/^[#\s*>-]+/gm, '');
+        const sc = scoreText(n.title || '', `${n.category || ''} ${n.tags || ''} ${n.section || ''} ${bodyClean}`);
+        if (sc > 0) {
+          let preview = bodyClean.slice(0, 72);
+          if (q && bodyClean.toLowerCase().includes(q) && !(n.title || '').toLowerCase().includes(q)) {
+            const idx = bodyClean.toLowerCase().indexOf(q);
+            const start = Math.max(0, idx - 22);
+            preview = (start > 0 ? '…' : '') + bodyClean.slice(start, start + 76);
+          }
+          results.push({
+            id: n.id,
+            type: 'note',
+            title: n.title || 'Untitled',
+            subtitle: preview || 'Empty document',
+            badge: n.category || 'draft',
+            badgeClass: `badge-${n.category || 'draft'}`,
+            category: n.category || 'draft',
+            payload: n,
+            score: sc + 10
+          });
+        }
+      });
+    }
+
+    if (scope === 'all' || scope === 'character') {
+      chars.forEach(c => {
+        const sc = scoreText(c.name || '', `${c.aliases || ''} ${c.archetype || ''} ${c.faction || ''} ${c.role || ''} ${c.bio || ''}`);
+        if (sc > 0) {
+          results.push({
+            id: `codex:${c.id}`,
+            type: 'character',
+            title: c.name || 'Character',
+            subtitle: `${c.archetype || 'Character'} · ${c.faction || 'Independent'}${c.role ? ` — ${c.role}` : ''}`,
+            badge: 'Codex',
+            badgeClass: 'badge-lore',
+            payload: c,
+            score: sc
+          });
+        }
+      });
+    }
+
+    if (scope === 'all' || scope === 'timeline') {
+      events.forEach(evt => {
+        const sc = scoreText(evt.title || '', `${evt.year || ''} ${evt.era || ''} ${evt.category || ''} ${evt.description || ''}`);
+        if (sc > 0) {
+          results.push({
+            id: `timeline:${evt.id}`,
+            type: 'timeline',
+            title: `${evt.year ? `${evt.year} — ` : ''}${evt.title || 'Event'}`,
+            subtitle: `${evt.era || 'Chronology'}${evt.description ? ` · ${evt.description.slice(0, 56)}` : ''}`,
+            badge: 'Timeline',
+            badgeClass: 'badge-chapter',
+            payload: evt,
+            score: sc - 2
+          });
+        }
+      });
+    }
+
+    if (scope === 'all' || scope === 'map') {
+      maps.forEach(m => {
+        const mTitle = m.title || m.name || 'Known Realm';
+        const sc = scoreText(mTitle, `${m.tier || 'world'} ${m.description || ''} atlas map`);
+        if (sc > 0) {
+          results.push({
+            id: `map:${m.id}`,
+            type: 'map',
+            title: mTitle,
+            subtitle: `Atlas ${(m.tier || 'world').toUpperCase()} Map${m.description ? ` · ${m.description.slice(0, 52)}` : ''}`,
+            badge: 'Atlas',
+            badgeClass: 'badge-world',
+            payload: m,
+            score: sc - 3
+          });
+        }
+      });
+    }
+
+    if (scope === 'all' || scope === 'action') {
+      actions.forEach(act => {
+        const sc = scoreText(act.title, `${act.subtitle} ${act.keywords || ''}`);
+        if (sc > 0) {
+          results.push({
+            id: act.id,
+            type: 'action',
+            title: act.title,
+            subtitle: act.subtitle,
+            badge: act.badge,
+            badgeClass: act.badgeClass,
+            payload: act,
+            score: scope === 'action' ? sc + 20 : sc - 6
+          });
+        }
+      });
+    }
+
+    results.sort((a, b) => b.score - a.score);
+    return results.slice(0, 18);
+  }
+
+  function activateSwitcherItem(entry) {
+    if (!entry) return;
+    closeQuickSwitcher();
+    if (entry.type === 'note') {
+      setActiveWorkspaceView('editor');
+      openNote(entry.id);
+    } else if (entry.type === 'character') {
+      openCodexView();
+      if (entry.payload) openCodexDetailModal(entry.payload);
+    } else if (entry.type === 'timeline') {
+      openTimelineView();
+      if (entry.payload) openTimelineEventDetailModal(entry.payload);
+    } else if (entry.type === 'map') {
+      openMapView();
+      if (entry.payload && entry.payload.id) switchAtlasMap(entry.payload.id);
+    } else if (entry.type === 'action' && entry.payload && typeof entry.payload.run === 'function') {
+      entry.payload.run();
+    }
+  }
+
   function openQuickSwitcher() {
+    if (!switcherModal) return;
     switcherModal.classList.remove('hidden');
-    switcherInput.value = '';
+    if (switcherInput) {
+      switcherInput.value = '';
+      if (!switcherInput.dataset.hintUpgraded) {
+        switcherInput.placeholder = 'Search notes, @characters, #timeline, ~maps, or >commands…';
+        switcherInput.dataset.hintUpgraded = '1';
+      }
+    }
     filterSwitcher();
-    setTimeout(() => switcherInput.focus(), 80);
+    setTimeout(() => { if (switcherInput && switcherInput.focus) switcherInput.focus(); }, 80);
   }
 
   function closeQuickSwitcher() {
-    switcherModal.classList.add('hidden');
+    if (switcherModal) switcherModal.classList.add('hidden');
   }
 
   function filterSwitcher() {
-    const q = switcherInput.value.trim().toLowerCase();
-    const all = Storage.getAllNotes();
-    switcherItems = q ? all.filter(n =>
-      (n.title || '').toLowerCase().includes(q) ||
-      (n.category || '').toLowerCase().includes(q) ||
-      (n.tags || '').toLowerCase().includes(q)
-    ) : all;
-
+    const raw = (switcherInput && typeof switcherInput.value === 'string') ? switcherInput.value : '';
+    switcherItems = getEnhancedSwitcherItems(raw);
     switcherIndex = 0;
     renderSwitcherResults();
   }
 
   function renderSwitcherResults() {
+    if (!switcherResults) return;
     if (switcherItems.length === 0) {
-      switcherResults.innerHTML = `<li style="padding: 18px; text-align: center; color: var(--text-faint); font-size: 0.85rem;">No matching documents found</li>`;
+      switcherResults.innerHTML = `<li style="padding: 20px; text-align: center; color: var(--text-faint); font-size: 0.85rem;">No matching notes, characters, events, maps, or commands</li>`;
       return;
     }
 
-    switcherResults.innerHTML = switcherItems.map((n, i) => `
-      <li class="switcher-item ${i === switcherIndex ? 'selected' : ''}" data-id="${n.id}">
+    switcherResults.innerHTML = switcherItems.map((item, i) => `
+      <li class="switcher-item ${i === switcherIndex ? 'selected' : ''}" data-index="${i}" data-type="${escText(item.type)}" data-id="${escText(item.id)}">
         <div class="switcher-item-left">
-          <span class="switcher-item-title">${escText(n.title || 'Untitled')}</span>
-          <span class="switcher-item-preview">${escText((n.body || '').replace(/^[#\s*>-]+/gm, '').slice(0, 70))}</span>
+          <span class="switcher-item-title">${escText(item.title || 'Untitled')}</span>
+          <span class="switcher-item-preview">${escText(item.subtitle || '')}</span>
         </div>
-        <span class="badge badge-${n.category}">${n.category}</span>
+        <span class="badge ${escText(item.badgeClass || 'badge-draft')}">${escText(item.badge || item.type)}</span>
       </li>
     `).join('');
 
-    $$('.switcher-item', switcherResults).forEach(item => {
-      item.addEventListener('click', () => {
-        openNote(item.dataset.id);
-        closeQuickSwitcher();
+    $$('.switcher-item', switcherResults).forEach((el, idx) => {
+      el.addEventListener('click', () => {
+        const chosen = switcherItems[idx] || switcherItems.find(x => x.id === el.dataset.id);
+        activateSwitcherItem(chosen);
       });
     });
+
+    const selectedEl = switcherResults.querySelector ? switcherResults.querySelector('.switcher-item.selected') : null;
+    if (selectedEl && typeof selectedEl.scrollIntoView === 'function') {
+      try { selectedEl.scrollIntoView({ block: 'nearest' }); } catch (_) {}
+    }
   }
 
   function handleSwitcherKeydown(e) {
@@ -4328,8 +4772,7 @@
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (switcherItems.length > 0 && switcherItems[switcherIndex]) {
-        openNote(switcherItems[switcherIndex].id);
-        closeQuickSwitcher();
+        activateSwitcherItem(switcherItems[switcherIndex]);
       }
     } else if (e.key === 'Escape') {
       closeQuickSwitcher();
@@ -4489,6 +4932,10 @@
   }
 
   function handleBackOrEscape() {
+    if (typeof window !== 'undefined' && window.AuthorPolish && typeof window.AuthorPolish.isMobileMoreSheetOpen === 'function' && window.AuthorPolish.isMobileMoreSheetOpen()) {
+      window.AuthorPolish.closeMobileMoreSheet();
+      return true;
+    }
     if (isSampleConfirmModalOpen) {
       closeSampleVaultConfirmModal();
       return true;
@@ -4557,6 +5004,9 @@
         graphLinkModal.classList.add('hidden');
         return true;
       }
+      if (typeof window !== 'undefined' && window.ObsidianGraphPro && typeof window.ObsidianGraphPro.handleEscape === 'function' && window.ObsidianGraphPro.handleEscape()) {
+        return true;
+      }
       closeGraphView();
       return true;
     }
@@ -4618,6 +5068,9 @@
       if (isMapPlacementMode) {
         isMapPlacementMode = false;
         updateMapPlacementUI();
+        return true;
+      }
+      if (typeof window !== 'undefined' && window.MapCreatorPro && typeof window.MapCreatorPro.handleEscape === 'function' && window.MapCreatorPro.handleEscape()) {
         return true;
       }
       closeMapView();
@@ -5127,8 +5580,20 @@
       .replace(/'/g, '&#39;');
   }
 
+  let lastToastSig = '';
+  let lastToastAt = 0;
+
   function toast(message, type = 'info') {
+    const now = Date.now();
+    const sig = `${type}:${String(message || '')}`;
+    if (sig === lastToastSig && (now - lastToastAt) < 650) {
+      return;
+    }
+    lastToastSig = sig;
+    lastToastAt = now;
+
     const container = $('#toast-container');
+    if (!container) return;
     const el = document.createElement('div');
     el.className = `toast toast-${type}`;
     el.textContent = message;
@@ -5381,6 +5846,7 @@
   }
 
   function setActiveWorkspaceView(viewName) {
+    currentWorkspaceView = viewName || (activeNoteId ? 'editor' : 'home');
     if (viewName !== 'graph' && graphModal && !graphModal.classList.contains('hidden')) {
       closeGraphView();
     }
@@ -5397,6 +5863,7 @@
     if (btnRibbonMap) btnRibbonMap.classList.toggle('active', viewName === 'map');
     if (btnRibbonTimeline) btnRibbonTimeline.classList.toggle('active', viewName === 'timeline');
     if (btnRibbonCodex) btnRibbonCodex.classList.toggle('active', viewName === 'codex');
+    emitLordSpeyEvent('lordspey:viewchange', { view: currentWorkspaceView, activeNoteId });
   }
 
   function openGraphView() {
@@ -5416,6 +5883,7 @@
     buildGalaxyData();
     startGalaxySimulation();
     if (graphLocationHud) graphLocationHud.classList.add('hidden');
+    emitLordSpeyEvent('lordspey:graphopen', { nodes: graphNodes, edges: graphEdges, activeNoteId });
   }
 
   function closeGraphView() {
@@ -5424,6 +5892,9 @@
     if (graphAnimationId) {
       cancelAnimationFrame(graphAnimationId);
       graphAnimationId = null;
+    }
+    if (typeof window !== 'undefined' && window.ObsidianGraphPro && typeof window.ObsidianGraphPro.onGraphClose === 'function') {
+      window.ObsidianGraphPro.onGraphClose();
     }
     if (graphLocationHud) graphLocationHud.classList.add('hidden');
     hoveredNode = null;
@@ -5435,6 +5906,11 @@
     dragStartPos = null;
     didDrag = false;
     panInertia = { x: 0, y: 0 };
+    emitLordSpeyEvent('lordspey:graphclose', {});
+    if (currentWorkspaceView === 'graph') {
+      currentWorkspaceView = activeNoteId ? 'editor' : 'home';
+      emitLordSpeyEvent('lordspey:viewchange', { view: currentWorkspaceView, activeNoteId });
+    }
   }
 
   function resizeCanvas() {
@@ -5513,6 +5989,10 @@
       if (graphNodeCount) graphNodeCount.textContent = '0 notes';
       if (graphEdgeCount) graphEdgeCount.textContent = '0 links';
       if (graphLocationHud) graphLocationHud.classList.add('hidden');
+      if (typeof window !== 'undefined' && window.ObsidianGraphPro && typeof window.ObsidianGraphPro.onDataBuilt === 'function') {
+        window.ObsidianGraphPro.onDataBuilt(graphNodes, graphEdges);
+      }
+      emitLordSpeyEvent('lordspey:graphbuilt', { nodes: graphNodes, edges: graphEdges });
       return;
     } else {
       if (galaxyEmptyPrompt) galaxyEmptyPrompt.classList.add('hidden');
@@ -5795,10 +6275,18 @@
         graphEdgeCount.textContent = `${branchCount} sub-branch${branchCount === 1 ? '' : 'es'} · ${wikiCount} wiki link${wikiCount === 1 ? '' : 's'}${manualLinkCount > 0 ? ` · ${manualLinkCount} custom` : ''}`;
       }
     }
+    if (typeof window !== 'undefined' && window.ObsidianGraphPro && typeof window.ObsidianGraphPro.onDataBuilt === 'function') {
+      window.ObsidianGraphPro.onDataBuilt(graphNodes, graphEdges);
+    }
+    emitLordSpeyEvent('lordspey:graphbuilt', { nodes: graphNodes, edges: graphEdges });
   }
 
   function startGalaxySimulation() {
     if (graphAnimationId) cancelAnimationFrame(graphAnimationId);
+    if (typeof window !== 'undefined' && window.ObsidianGraphPro && window.ObsidianGraphPro.active && typeof window.ObsidianGraphPro.onGraphOpen === 'function') {
+      window.ObsidianGraphPro.onGraphOpen();
+      return;
+    }
 
     function loop() {
       galaxyTime += 0.02;
@@ -5810,6 +6298,10 @@
   }
 
   function simulateGalaxyPhysics() {
+    if (typeof window !== 'undefined' && window.ObsidianGraphPro && typeof window.ObsidianGraphPro.stepPhysics === 'function') {
+      window.ObsidianGraphPro.stepPhysics();
+      return;
+    }
     const dpr = window.devicePixelRatio || 1;
     const centerX = (graphCanvas.width / dpr) / 2;
     const centerY = (graphCanvas.height / dpr) / 2;
@@ -5955,6 +6447,10 @@
   }
 
   function drawLivingGalaxy() {
+    if (typeof window !== 'undefined' && window.ObsidianGraphPro && typeof window.ObsidianGraphPro.renderGalaxy === 'function') {
+      window.ObsidianGraphPro.renderGalaxy();
+      return;
+    }
     const dpr = window.devicePixelRatio || 1;
     const ctx = graphCanvas.getContext('2d');
     const w = graphCanvas.width / dpr;
@@ -6487,6 +6983,7 @@
   }
 
   function onCanvasMouseDown(e) {
+    if (typeof window !== 'undefined' && window.ObsidianGraphPro && window.ObsidianGraphPro.handlesCanvasInput) return;
     const { worldX, worldY, mouseX, mouseY } = getTransformedMousePos(e);
     const node = findNodeAt(worldX, worldY);
     dragStartPos = { x: mouseX, y: mouseY };
@@ -6507,6 +7004,7 @@
   }
 
   function onCanvasMouseMove(e) {
+    if (typeof window !== 'undefined' && window.ObsidianGraphPro && window.ObsidianGraphPro.handlesCanvasInput) return;
     if (graphModal.classList.contains('hidden')) return;
     const { worldX, worldY, mouseX, mouseY } = getTransformedMousePos(e);
 
@@ -6560,6 +7058,7 @@
   }
 
   function onCanvasMouseUp(e) {
+    if (typeof window !== 'undefined' && window.ObsidianGraphPro && window.ObsidianGraphPro.handlesCanvasInput) return;
     if (graphModal.classList.contains('hidden')) return;
 
     if (isPanning) {
@@ -6619,6 +7118,7 @@
   let touchStartZoom = 1;
 
   function onCanvasTouchStart(e) {
+    if (typeof window !== 'undefined' && window.ObsidianGraphPro && window.ObsidianGraphPro.handlesCanvasInput) return;
     if (e.touches && e.touches.length === 1) {
       const touch = e.touches[0];
       onCanvasMouseDown({ clientX: touch.clientX, clientY: touch.clientY });
@@ -6634,6 +7134,7 @@
   }
 
   function onCanvasTouchMove(e) {
+    if (typeof window !== 'undefined' && window.ObsidianGraphPro && window.ObsidianGraphPro.handlesCanvasInput) return;
     if (e.touches && e.touches.length === 1) {
       const touch = e.touches[0];
       onCanvasMouseMove({ clientX: touch.clientX, clientY: touch.clientY });
@@ -6662,10 +7163,12 @@
   }
 
   function onCanvasTouchEnd(e) {
+    if (typeof window !== 'undefined' && window.ObsidianGraphPro && window.ObsidianGraphPro.handlesCanvasInput) return;
     onCanvasMouseUp(e);
   }
 
   function onCanvasWheel(e) {
+    if (typeof window !== 'undefined' && window.ObsidianGraphPro && window.ObsidianGraphPro.handlesCanvasInput) return;
     e.preventDefault();
     const rect = graphCanvas.getBoundingClientRect();
     const mouseX = e.clientX - rect.left;
@@ -7046,6 +7549,7 @@
         '.map-floating-filter-dock, .map-floating-telemetry-dock, #map-studio-toolbar, ' +
         '#map-layers-panel, #map-pin-preview, #map-placement-hint, #map-region-placement-hint, ' +
         '.map-legend, .map-pin, .map-floating-dropdown, .map-header, ' +
+        '.map-pro-hud, .map-pro-modal, [data-map-hud], ' +
         'button, input, select, textarea, a, label'
       );
       if (hudMatch) return true;
@@ -7215,6 +7719,7 @@
     if (typeof renderCompositeLayers === 'function') {
       renderCompositeLayers();
     }
+    emitLordSpeyEvent('lordspey:mapopen', { mapId: activeMapId });
   }
 
   function closeMapView() {
@@ -7240,6 +7745,11 @@
     currentMapRegionPoints = [];
     updateMapPlacementUI();
     updateMapRegionDrawingUI();
+    emitLordSpeyEvent('lordspey:mapclose', {});
+    if (currentWorkspaceView === 'map') {
+      currentWorkspaceView = activeNoteId ? 'editor' : 'home';
+      emitLordSpeyEvent('lordspey:viewchange', { view: currentWorkspaceView, activeNoteId });
+    }
   }
 
   // ── Universe Atlas & Multi-Map Hierarchy Controller ──
@@ -7405,6 +7915,7 @@
     renderMapRegions();
     updateAtlasNavigationUI();
     resetMapCamera();
+    emitLordSpeyEvent('lordspey:mapswitched', { mapId: targetMapId, map: curMap });
 
     toast(`Atlas: Switched to ${curMap.title || curMap.name || 'Map'}`, 'info');
   }
@@ -8063,6 +8574,7 @@
 
       mapPinsContainer.appendChild(pinEl);
     });
+    emitLordSpeyEvent('lordspey:mappinsrendered', { mapId: activeMapId, count: filtered.length });
   }
 
   function showPinPreview(pin) {
@@ -8444,6 +8956,7 @@
   }
 
   // ── 2. Chronology & Event Timeline ──
+  let userExplicitlySetTimelineMode = false;
 
   function initTimelineControls() {
     if (btnTimelineView) btnTimelineView.addEventListener('click', openTimelineView);
@@ -8453,6 +8966,7 @@
 
     if (btnTimelineModeRail) {
       btnTimelineModeRail.addEventListener('click', () => {
+        userExplicitlySetTimelineMode = true;
         timelineMode = 'rail';
         btnTimelineModeRail.classList.add('active');
         if (btnTimelineModeStream) btnTimelineModeStream.classList.remove('active');
@@ -8463,6 +8977,7 @@
     }
     if (btnTimelineModeStream) {
       btnTimelineModeStream.addEventListener('click', () => {
+        userExplicitlySetTimelineMode = true;
         timelineMode = 'stream';
         btnTimelineModeStream.classList.add('active');
         if (btnTimelineModeRail) btnTimelineModeRail.classList.remove('active');
@@ -8583,8 +9098,14 @@
   function openTimelineView() {
     if (!timelineModal) return;
     setActiveWorkspaceView('timeline');
+    if (!userExplicitlySetTimelineMode && typeof window !== 'undefined' && typeof window.innerWidth === 'number' && window.innerWidth > 0 && window.innerWidth <= 768) {
+      timelineMode = 'stream';
+      if (btnTimelineModeStream) btnTimelineModeStream.classList.add('active');
+      if (btnTimelineModeRail) btnTimelineModeRail.classList.remove('active');
+    }
     timelineModal.classList.remove('hidden');
     renderTimeline();
+    emitLordSpeyEvent('lordspey:timelineopen', { mode: timelineMode });
   }
 
   function closeTimelineView() {
@@ -8593,6 +9114,10 @@
     if (btnRibbonTimeline) btnRibbonTimeline.classList.remove('active');
     if (timelineEventModal) timelineEventModal.classList.add('hidden');
     if (timelineTutorialModal) timelineTutorialModal.classList.add('hidden');
+    if (currentWorkspaceView === 'timeline') {
+      currentWorkspaceView = activeNoteId ? 'editor' : 'home';
+      emitLordSpeyEvent('lordspey:viewchange', { view: currentWorkspaceView, activeNoteId });
+    }
   }
 
   function renderTimeline() {
@@ -8614,6 +9139,29 @@
     }
 
     if (filtered.length === 0) {
+      if (allEvents.length > 0 && (query || timelineFilter !== 'all')) {
+        if (timelineEmptyPrompt) timelineEmptyPrompt.classList.add('hidden');
+        if (timelineRailView) timelineRailView.classList.add('hidden');
+        if (timelineStreamView) timelineStreamView.classList.remove('hidden');
+        if (timelineStreamContainer) {
+          timelineStreamContainer.innerHTML = `
+            <div class="filter-empty-state" style="padding: 40px 20px; text-align: center; color: var(--text-muted);">
+              <p style="margin-bottom: 12px; font-size: 0.92rem;">No timeline events match ${query ? `"${escText(query)}"` : `filter "${escText(timelineFilter)}"`}.</p>
+              <button type="button" class="btn btn-sm btn-secondary btn-reset-timeline-filter">Clear Search &amp; Filters</button>
+            </div>
+          `;
+          const resetBtn = timelineStreamContainer.querySelector ? timelineStreamContainer.querySelector('.btn-reset-timeline-filter') : null;
+          if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+              if (timelineSearch) timelineSearch.value = '';
+              timelineFilter = 'all';
+              $$('.filter-pill[data-timeline-filter]').forEach(p => p.classList.toggle('active', p.dataset.timelineFilter === 'all'));
+              renderTimeline();
+            });
+          }
+        }
+        return;
+      }
       if (timelineEmptyPrompt) timelineEmptyPrompt.classList.remove('hidden');
       if (timelineRailView) timelineRailView.classList.add('hidden');
       if (timelineStreamView) timelineStreamView.classList.add('hidden');
@@ -8657,7 +9205,18 @@
       const eraChip = document.createElement('div');
       eraChip.className = 'timeline-era-chip';
       eraChip.textContent = era.name;
-      eraChip.style.left = `${(era.startIdx * stepWidth) + 80}px`;
+      const targetLeft = (era.startIdx * stepWidth) + 80;
+      eraChip.style.left = `${targetLeft}px`;
+      eraChip.style.cursor = 'pointer';
+      eraChip.title = `Jump to ${era.name}`;
+      eraChip.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (timelineRailView && typeof timelineRailView.scrollTo === 'function') {
+          timelineRailView.scrollTo({ left: Math.max(0, targetLeft - 48), behavior: 'smooth' });
+        } else if (timelineRailView) {
+          timelineRailView.scrollLeft = Math.max(0, targetLeft - 48);
+        }
+      });
       timelineRailEras.appendChild(eraChip);
     });
 
@@ -8797,6 +9356,7 @@
 
   function openAddTimelineEventModal() {
     if (!timelineEventModal) return;
+    activeEditingEvent = null;
     timelineEventModal.classList.remove('hidden');
 
     if (timelineInputNote) {
@@ -8855,6 +9415,7 @@
   }
 
   function onCodexMouseDown(e) {
+    if (typeof window !== 'undefined' && window.ObsidianGraphPro && window.ObsidianGraphPro.handlesCodexInput) return;
     if (e.button !== undefined && e.button !== 0) return;
     const { worldX, worldY } = getCodexWorldCoords(e.clientX, e.clientY);
     codexDragStartScreen = { x: e.clientX, y: e.clientY };
@@ -8875,6 +9436,7 @@
   }
 
   function onCodexMouseMove(e) {
+    if (typeof window !== 'undefined' && window.ObsidianGraphPro && window.ObsidianGraphPro.handlesCodexInput) return;
     if (codexDraggedNode) {
       const dist = Math.hypot(e.clientX - codexDragStartScreen.x, e.clientY - codexDragStartScreen.y);
       if (dist > 5) codexDidDrag = true;
@@ -8910,6 +9472,7 @@
   }
 
   function onCodexMouseUp() {
+    if (typeof window !== 'undefined' && window.ObsidianGraphPro && window.ObsidianGraphPro.handlesCodexInput) return;
     if (codexDraggedNode) {
       if (!codexDidDrag) {
         showWebInspector(codexDraggedNode.char, lastCodexRels, lastCodexChars);
@@ -8921,6 +9484,7 @@
   }
 
   function onCodexWheel(e) {
+    if (typeof window !== 'undefined' && window.ObsidianGraphPro && window.ObsidianGraphPro.handlesCodexInput) return;
     if (typeof e.preventDefault === 'function') e.preventDefault();
     const { canvasX, canvasY } = getCodexWorldCoords(e.clientX, e.clientY);
     const factor = e.deltaY < 0 ? 1.14 : 0.88;
@@ -8932,6 +9496,7 @@
   }
 
   function onCodexTouchStart(e) {
+    if (typeof window !== 'undefined' && window.ObsidianGraphPro && window.ObsidianGraphPro.handlesCodexInput) return;
     if (e.touches && e.touches.length === 1) {
       const touch = e.touches[0];
       const { worldX, worldY } = getCodexWorldCoords(touch.clientX, touch.clientY);
@@ -8960,6 +9525,7 @@
   }
 
   function onCodexTouchMove(e) {
+    if (typeof window !== 'undefined' && window.ObsidianGraphPro && window.ObsidianGraphPro.handlesCodexInput) return;
     if (codexDraggedNode && e.touches && e.touches.length === 1) {
       if (typeof e.preventDefault === 'function') e.preventDefault();
       const touch = e.touches[0];
@@ -8988,6 +9554,7 @@
   }
 
   function onCodexTouchEnd() {
+    if (typeof window !== 'undefined' && window.ObsidianGraphPro && window.ObsidianGraphPro.handlesCodexInput) return;
     onCodexMouseUp();
   }
 
@@ -8997,16 +9564,6 @@
     if (btnCloseCodex) btnCloseCodex.addEventListener('click', closeCodexView);
     if (codexModal) codexModal.addEventListener('click', e => { if (e.target === codexModal) closeCodexView(); });
 
-    if (btnCodexModeCards) {
-      btnCodexModeCards.addEventListener('click', () => {
-        codexMode = 'cards';
-        btnCodexModeCards.classList.add('active');
-        if (btnCodexModeWeb) btnCodexModeWeb.classList.remove('active');
-        if (codexCardsView) codexCardsView.classList.remove('hidden');
-        if (codexWebView) codexWebView.classList.add('hidden');
-        renderCodex();
-      });
-    }
     if (btnCodexModeCards) {
       btnCodexModeCards.addEventListener('click', () => {
         codexMode = 'cards';
@@ -9101,6 +9658,7 @@
       codexCharPreview.style.display = 'none';
     }
     renderCodex();
+    emitLordSpeyEvent('lordspey:codexopen', { mode: codexMode, characters: lastCodexChars, relationships: lastCodexRels });
   }
 
   function closeCodexView() {
@@ -9114,6 +9672,10 @@
       codexCharPreview.style.display = 'none';
     }
     if (codexTutorialModal) codexTutorialModal.classList.add('hidden');
+    if (currentWorkspaceView === 'codex') {
+      currentWorkspaceView = activeNoteId ? 'editor' : 'home';
+      emitLordSpeyEvent('lordspey:viewchange', { view: currentWorkspaceView, activeNoteId });
+    }
   }
 
   function renderCodex() {
@@ -9139,6 +9701,33 @@
     }
 
     if (filtered.length === 0) {
+      if (allChars.length > 0 && (query || codexFilter !== 'all')) {
+        if (codexEmptyPrompt) codexEmptyPrompt.classList.add('hidden');
+        if (codexCardsView) codexCardsView.classList.remove('hidden');
+        if (codexWebView) codexWebView.classList.add('hidden');
+        if (codexCharPreview) {
+          codexCharPreview.classList.add('hidden');
+          codexCharPreview.style.display = 'none';
+        }
+        if (codexGrid) {
+          codexGrid.innerHTML = `
+            <div class="filter-empty-state" style="grid-column: 1 / -1; padding: 40px 20px; text-align: center; color: var(--text-muted);">
+              <p style="margin-bottom: 12px; font-size: 0.92rem;">No characters match ${query ? `"${escText(query)}"` : `archetype "${escText(codexFilter)}"`}.</p>
+              <button type="button" class="btn btn-sm btn-secondary btn-reset-codex-filter">Clear Search &amp; Filters</button>
+            </div>
+          `;
+          const resetBtn = codexGrid.querySelector ? codexGrid.querySelector('.btn-reset-codex-filter') : null;
+          if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+              if (codexSearch) codexSearch.value = '';
+              codexFilter = 'all';
+              $$('.filter-pill[data-codex-filter]').forEach(p => p.classList.toggle('active', p.dataset.codexFilter === 'all'));
+              renderCodex();
+            });
+          }
+        }
+        return;
+      }
       if (codexEmptyPrompt) codexEmptyPrompt.classList.remove('hidden');
       if (codexCardsView) codexCardsView.classList.add('hidden');
       if (codexWebView) codexWebView.classList.add('hidden');
@@ -9239,6 +9828,12 @@
   function renderCodexWeb(chars, rels) {
     lastCodexChars = chars || [];
     lastCodexRels = rels || [];
+    emitLordSpeyEvent('lordspey:codexwebopen', { characters: lastCodexChars, relationships: lastCodexRels });
+
+    if (typeof window !== 'undefined' && window.ObsidianGraphPro && typeof window.ObsidianGraphPro.renderCodexWeb === 'function') {
+      window.ObsidianGraphPro.renderCodexWeb(lastCodexChars, lastCodexRels);
+      return;
+    }
 
     if (!codexWebCanvas || typeof codexWebCanvas.getContext !== 'function') return;
     const ctx = codexWebCanvas.getContext('2d');
@@ -9627,7 +10222,7 @@
       renderSidebar();
     } else if (rawNoteVal) {
       noteId = rawNoteVal;
-    } else if (activeEditingChar && activeEditingChar.noteId) {
+    } else if (!codexInputNote && activeEditingChar && activeEditingChar.noteId) {
       noteId = activeEditingChar.noteId;
     }
 
@@ -9638,7 +10233,7 @@
       faction,
       role,
       bio,
-      image: currentCharImageData || (activeEditingChar ? activeEditingChar.image : null),
+      image: currentCharImageData !== undefined ? currentCharImageData : (activeEditingChar ? activeEditingChar.image : null),
       noteId
     });
 
@@ -10000,6 +10595,13 @@
         mapPaintCanvas.width = w;
         mapPaintCanvas.height = h;
       }
+      emitLordSpeyEvent('lordspey:mapresized', {
+        width: w,
+        height: h,
+        shape: validShape,
+        boundaryShape: mapStage.dataset.boundaryShape,
+        mapId: (typeof Storage !== 'undefined' && Storage.getActiveMapId ? Storage.getActiveMapId() : 'default')
+      });
       return;
     }
 
@@ -10018,6 +10620,13 @@
       renderMapRegions();
       renderMapPins();
     }
+    emitLordSpeyEvent('lordspey:mapresized', {
+      width: w,
+      height: h,
+      shape: validShape,
+      boundaryShape: mapStage.dataset.boundaryShape,
+      mapId: (typeof Storage !== 'undefined' && Storage.getActiveMapId ? Storage.getActiveMapId() : 'default')
+    });
   }
 
   function renderMapRegions() {
@@ -11774,6 +12383,11 @@
       if (typeof ctx.restore === 'function') ctx.restore();
     });
 
+    // 4b. Composite MapCreatorPro vector/grid/label/route layers if loaded
+    if (typeof window !== 'undefined' && window.MapCreatorPro && typeof window.MapCreatorPro.drawProLayersToContext === 'function') {
+      window.MapCreatorPro.drawProLayersToContext(ctx, w, h, activeMapId);
+    }
+
     // 5. Trigger download
     try {
       if (typeof expCanvas.toDataURL === 'function') {
@@ -11911,6 +12525,10 @@
       }
       persistStudioDrawing();
     }
+    emitLordSpeyEvent('lordspey:mapstudiotoggle', {
+      active: isMapStudioActive,
+      mapId: (typeof Storage !== 'undefined' && Storage.getActiveMapId ? Storage.getActiveMapId() : 'default')
+    });
   }
 
   function initMapStudio() {
@@ -13272,6 +13890,11 @@
   function openEditTimelineEventModal(evt) {
     activeEditingEvent = evt;
     if (timelineEventModal) timelineEventModal.classList.remove('hidden');
+    if (timelineInputNote) {
+      const notes = Storage.getAllNotes ? Storage.getAllNotes() : [];
+      timelineInputNote.innerHTML = `<option value="">-- No linked note --</option>` +
+        notes.map(n => `<option value="${n.id}">${escText(n.title)} (${n.category})</option>`).join('');
+    }
     if (timelineInputYear) timelineInputYear.value = evt.year || '';
     if (timelineInputEra) timelineInputEra.value = evt.era || '';
     if (timelineInputTitle) timelineInputTitle.value = evt.title || '';
@@ -14357,6 +14980,75 @@
       window.closeCodexView = closeCodexView;
       window.showMainMenu = showMainMenu;
       window.openNote = openNote;
+      window.resetMapCamera = resetMapCamera;
+      window.applyMapTransform = applyMapTransform;
+      window.getMapCamera = () => ({ ...mapCamera });
+      window.setMapCamera = (next) => {
+        if (next && typeof next === 'object') {
+          mapCamera = { ...mapCamera, ...next };
+          applyMapTransform();
+        }
+      };
+      window.renderMapPins = renderMapPins;
+      window.renderMapRegions = renderMapRegions;
+      window.renderDefaultMap = renderDefaultMap;
+      window.exportMapAsPng = exportMapAsPng;
+      window.toggleMapStudio = toggleMapStudio;
+      window.showLordSpeyToast = toast;
+      window.openQuickSwitcher = openQuickSwitcher;
+      window.closeQuickSwitcher = closeQuickSwitcher;
+      window.getEnhancedSwitcherItems = getEnhancedSwitcherItems;
+      window.activateSwitcherItem = activateSwitcherItem;
+      window.openProjectSettingsModal = openProjectSettingsModal;
+      window.closeProjectSettingsModal = closeProjectSettingsModal;
+      window.toggleZenMode = toggleZenMode;
+      window.toggleSprintTimer = toggleSprintTimer;
+      window.openGoalModal = openGoalModal;
+      window.openNewNoteModal = openNewNoteModal;
+      window.setActiveWorkspaceView = setActiveWorkspaceView;
+      window.handleExportSpey = handleExportSpey;
+      window.getActiveNoteId = () => activeNoteId;
+      window.getCurrentWorkspaceView = () => currentWorkspaceView;
+      window.openTimelineEventDetailModal = openTimelineEventDetailModal;
+      window.openCodexDetailModal = openCodexDetailModal;
+      window.renderCodex = renderCodex;
+      window.renderTimeline = renderTimeline;
+      window.renderSidebar = renderSidebar;
+      window.renderMainMenuRecent = renderMainMenuRecent;
+      window.emitLordSpeyEvent = emitLordSpeyEvent;
+      window.openTutorial = openTutorial;
+      window.navigateToCharacterNote = navigateToCharacterNote;
+      window.navigateToEventNote = navigateToEventNote;
+      window.__LordSpeyGraphBridge = {
+        getGraphState: () => ({
+          nodes: graphNodes,
+          edges: graphEdges,
+          camera,
+          targetCamera,
+          filter: graphFilter,
+          activeNoteId,
+          baseTheme: currentBaseTheme,
+          accentTheme: currentAccentTheme,
+          categoryMeta: CATEGORY_META
+        }),
+        setGraphFilter: (val) => setGraphCategoryFilter(val),
+        rebuildGraph: () => buildGalaxyData(),
+        openNoteAndClose: (id) => {
+          openNote(id);
+          closeGraphView();
+        },
+        openEntityDetail: (node) => openGraphNodeDetailModal(node),
+        getCodexState: () => ({
+          chars: lastCodexChars,
+          rels: lastCodexRels,
+          mode: codexMode,
+          baseTheme: currentBaseTheme,
+          accentTheme: currentAccentTheme
+        }),
+        showCodexInspector: (char) => showWebInspector(char, lastCodexRels, lastCodexChars),
+        openCodexDossier: (char) => openCodexDetailModal(char),
+        toast: (msg, type) => toast(msg, type)
+      };
     }
 
     // Check cached release metadata immediately on startup

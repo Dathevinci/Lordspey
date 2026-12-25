@@ -1,0 +1,1305 @@
+/* ══════════════════════════════════════════════════════════════════════════════
+   Lord Spey — Map Creator Pro & Cartography Studio Stylesheet (v2.2.0)
+   Material Design 3 · Dark / Light / Sepia · PC (1024px–1920px+) & Mobile (<=768px)
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. Clean Single-Row Streamlined Map Header (Desktop & Mobile) ── */
+#map-modal .map-dialog {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 0;
+  overflow: hidden;
+}
+
+#map-modal .map-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap !important;
+  gap: 10px;
+  min-height: 52px;
+  height: 52px;
+  padding: 6px 14px !important;
+  background: var(--md-sys-color-surface-container-low, var(--bg-secondary));
+  border-bottom: 1px solid var(--md-sys-color-outline-variant, var(--border));
+  z-index: 45;
+  overflow: visible;
+}
+
+#map-modal .map-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+/* Hide redundant verbose H3 title since breadcrumbs + selector already show realm title */
+#map-modal #map-modal-title {
+  display: none;
+}
+
+#map-modal .map-atlas-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 340px;
+  overflow: hidden;
+}
+
+#map-modal .map-atlas-breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+#map-modal .map-atlas-breadcrumbs::-webkit-scrollbar {
+  display: none;
+}
+#map-modal .atlas-crumb {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: var(--md-sys-shape-corner-full, 999px);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+#map-modal .atlas-crumb:hover {
+  background: var(--md-sys-state-hover, var(--bg-hover));
+  color: var(--text-primary);
+}
+#map-modal .atlas-crumb.current {
+  background: var(--md-sys-color-surface-container, var(--bg-tertiary));
+  border-color: var(--md-sys-color-outline-variant, var(--border));
+  color: var(--text-primary);
+}
+#map-modal .atlas-crumb-sep {
+  color: var(--text-faint);
+  font-size: 0.78rem;
+  user-select: none;
+}
+
+/* Refine SVG Territory labels so they read like refined atlas watermarks without colliding harshly with pins */
+#map-modal .map-region-label {
+  font-family: 'Cinzel', 'Playfair Display', Georgia, serif !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  opacity: 0.74;
+  paint-order: stroke;
+  stroke: rgba(10, 12, 18, 0.78);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+#map-modal .map-atlas-select {
+  min-width: 130px;
+  max-width: 210px;
+  height: 32px;
+  padding: 0 26px 0 10px;
+  border-radius: var(--md-sys-shape-corner-full, 999px);
+  background: var(--md-sys-color-surface-container, var(--bg-tertiary));
+  border: 1px solid var(--md-sys-color-outline-variant, var(--border));
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Streamline tier segmented control so header stays single-row & clutter-free */
+#map-modal .map-tier-segmented {
+  display: none;
+}
+@media (min-width: 1520px) {
+  #map-modal .map-tier-segmented {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+}
+
+#map-modal .map-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+  flex: 0 0 auto;
+}
+
+#map-modal .map-action-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap !important;
+  flex-shrink: 0;
+}
+
+#map-modal .map-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap !important;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+/* Keep legacy header buttons uncluttered (accessible via Create Wizard & Left Rail) */
+#map-modal #btn-generate-universe-map,
+#map-modal #btn-quick-biome-menu,
+#map-modal #btn-map-quick-region,
+#map-modal #btn-map-drop-pin {
+  display: none;
+}
+
+/* Primary Create Map Wizard pill button in header */
+.map-pro-wizard-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--md-sys-shape-corner-full, 999px);
+  border: 1px solid transparent;
+  background: var(--md-sys-color-primary, var(--accent));
+  color: var(--md-sys-color-on-primary, #ffffff);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+              filter 160ms ease,
+              box-shadow 160ms ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+.map-pro-wizard-trigger:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+.map-pro-wizard-trigger:active {
+  transform: translateY(0);
+}
+.map-pro-wizard-trigger svg {
+  flex-shrink: 0;
+}
+
+/* Mobile-only Fit button in header (hidden on desktop) */
+.map-pro-mobile-fit-btn {
+  display: none;
+}
+
+/* ── 2. Map Stage Pro Layers (Grid, Routes, Labels, Interactive Overlay) ── */
+.map-pro-overlay-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+  display: block;
+}
+
+.map-pro-routes-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.map-pro-routes-svg.routes-interactive .map-pro-route-hit {
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.map-pro-routes-svg .map-pro-route-hit:hover + .map-pro-route-stroke {
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.65));
+}
+
+.map-pro-labels-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.map-stage.paint-mode-active .map-pro-labels-layer,
+.map-stage.paint-mode-active .map-pro-label-item {
+  pointer-events: none !important;
+}
+
+.map-pro-label-item {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  cursor: grab;
+  user-select: none;
+  white-space: nowrap;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: border-color 140ms ease, background 140ms ease;
+  line-height: 1.15;
+}
+.map-pro-label-item:hover {
+  border-color: rgba(255, 255, 255, 0.32);
+  background: rgba(15, 23, 42, 0.28);
+}
+.map-pro-label-item.is-dark-ink:hover {
+  border-color: rgba(60, 42, 24, 0.35);
+  background: rgba(245, 236, 214, 0.45);
+}
+.map-pro-label-item.dragging {
+  cursor: grabbing;
+  border-color: var(--md-sys-color-primary, var(--accent));
+}
+.map-pro-label-item.style-kingdom {
+  font-family: 'Cinzel', 'Playfair Display', Georgia, serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72), 0 0 12px rgba(0, 0, 0, 0.45);
+}
+.map-pro-label-item.style-ocean {
+  font-family: 'Lora', 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+.map-pro-label-item.style-city {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.78);
+}
+.map-pro-label-item.style-sector {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.45), 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+.map-pro-label-item.style-mountain {
+  font-family: 'Lora', Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);
+}
+
+/* Light-theme map label shadow adaptation */
+[data-base-theme="light"] .map-pro-label-item.is-dark-ink,
+[data-theme="light"] .map-pro-label-item.is-dark-ink,
+.map-pro-label-item.is-dark-ink {
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.85), 0 0 8px rgba(255, 255, 255, 0.65);
+}
+
+.map-pro-interact-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 5;
+  pointer-events: none;
+}
+.map-pro-interact-layer.active {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+/* ── 3. Desktop Slim Floating Cartography Rail (92%+ Pure Canvas!) ── */
+.map-pro-rail {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 26;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container, var(--bg-secondary)) 92%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--md-sys-color-outline-variant, var(--border));
+  box-shadow: var(--md-sys-elevation-2, 0 8px 24px rgba(0, 0, 0, 0.35));
+}
+
+.map-pro-rail-sep {
+  width: 22px;
+  height: 1px;
+  background: var(--md-sys-color-outline-variant, var(--border));
+  margin: 2px 0;
+  opacity: 0.7;
+}
+
+.map-pro-rail-btn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 150ms cubic-bezier(0.16, 1, 0.3, 1),
+              color 150ms ease,
+              transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.map-pro-rail-btn:hover {
+  background: var(--md-sys-state-hover, var(--bg-hover));
+  color: var(--text-primary);
+}
+.map-pro-rail-btn.active {
+  background: var(--md-sys-color-primary-container, var(--accent-glow));
+  color: var(--md-sys-color-primary, var(--accent));
+}
+.map-pro-rail-btn.rail-wizard-btn {
+  color: var(--md-sys-color-primary, var(--accent));
+}
+.map-pro-rail-btn::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--md-sys-color-surface-container-highest, var(--bg-tertiary));
+  color: var(--text-primary);
+  border: 1px solid var(--md-sys-color-outline-variant, var(--border));
+  font-size: 0.74rem;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  transition: opacity 140ms ease, transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 60;
+}
+.map-pro-rail-btn:hover::after {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+/* ── 4. Grouped Floating Flyout Popovers (Route, Label, Measure, Overlay) ── */
+.map-pro-flyout {
+  position: absolute;
+  left: 70px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 268px;
+  max-height: min(520px, calc(100% - 110px));
+  overflow-y: auto;
+  z-index: 30;
+  padding: 14px;
+  border-radius: var(--md-sys-shape-corner-large, 16px);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high, var(--bg-secondary)) 96%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--md-sys-color-outline-variant, var(--border));
+  box-shadow: var(--md-sys-elevation-3, 0 14px 36px rgba(0, 0, 0, 0.45));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: mapProPopIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes mapProPopIn {
+  from { opacity: 0; transform: translateY(-50%) translateX(-6px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(-50%) translateX(0) scale(1); }
+}
+
+.map-pro-flyout-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant, var(--border-subtle));
+}
+.map-pro-flyout-title {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.map-pro-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.map-pro-field label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+.map-pro-field input[type="text"],
+.map-pro-field input[type="number"],
+.map-pro-field select {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--md-sys-color-outline-variant, var(--border));
+  background: var(--md-sys-color-surface-container-lowest, var(--bg-primary));
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-family: inherit;
+}
+.map-pro-field input[type="range"] {
+  width: 100%;
+  accent-color: var(--md-sys-color-primary, var(--accent));
+}
+.map-pro-field-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.map-pro-field-row > * {
+  flex: 1;
+}
+
+.map-pro-chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.map-pro-chip {
+  height: 29px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--md-sys-color-outline-variant, var(--border));
+  background: var(--md-sys-color-surface-container, var(--bg-tertiary));
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 140ms ease;
+}
+.map-pro-chip:hover {
+  border-color: var(--md-sys-color-outline, var(--border-hover));
+  color: var(--text-primary);
+}
+.map-pro-chip.active {
+  background: var(--md-sys-color-primary-container, var(--accent-glow));
+  border-color: var(--md-sys-color-primary, var(--accent));
+  color: var(--md-sys-color-primary, var(--accent));
+  font-weight: 600;
+}
+
+.map-pro-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.map-pro-toggle-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--md-sys-color-primary, var(--accent));
+  cursor: pointer;
+}
+
+.map-pro-list-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 132px;
+  overflow-y: auto;
+}
+.map-pro-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--md-sys-color-surface-container, var(--bg-tertiary));
+  font-size: 0.76rem;
+  color: var(--text-primary);
+}
+.map-pro-list-row-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.map-pro-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ── 5. Contextual Active Tool Top Banner (Route / Label / Measure) ── */
+.map-pro-mode-banner {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 32;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-highest, var(--bg-secondary)) 95%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--md-sys-color-primary, var(--accent));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 500;
+  white-space: nowrap;
+  max-width: calc(100% - 28px);
+}
+.map-pro-mode-banner strong {
+  color: var(--md-sys-color-primary, var(--accent));
+}
+.map-pro-mode-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Non-intrusive Blank Map Starter Suggestion Pill */
+.map-pro-blank-pill {
+  position: absolute;
+  bottom: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high, var(--bg-secondary)) 94%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--md-sys-color-outline-variant, var(--border));
+  box-shadow: var(--md-sys-elevation-3, 0 10px 28px rgba(0, 0, 0, 0.4));
+  color: var(--text-primary);
+  font-size: 0.8rem;
+}
+
+/* ── 6. Inline Label Stamp Editor Popover ── */
+.map-pro-label-popover {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 48;
+  width: min(330px, calc(100% - 28px));
+  padding: 16px;
+  border-radius: var(--md-sys-shape-corner-large, 16px);
+  background: var(--md-sys-color-surface-container-high, var(--bg-secondary));
+  border: 1px solid var(--md-sys-color-outline-variant, var(--border));
+  box-shadow: var(--md-sys-elevation-3, 0 18px 44px rgba(0, 0, 0, 0.55));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ── 7. Guided Map Creation Wizard Modal (Material Design 3) ── */
+.map-pro-wizard-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10025;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(5, 7, 12, 0.68);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: mapProFadeIn 180ms ease;
+}
+
+@keyframes mapProFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.map-pro-wizard-dialog {
+  width: min(920px, 100%);
+  max-height: min(90vh, 780px);
+  background: var(--md-sys-color-surface-container-low, var(--bg-secondary));
+  border: 1px solid var(--md-sys-color-outline-variant, var(--border));
+  border-radius: var(--md-sys-shape-corner-extra-large, 24px);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--text-primary);
+}
+
+.map-pro-wizard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant, var(--border-subtle));
+  background: var(--md-sys-color-surface-container, var(--bg-secondary));
+  flex-shrink: 0;
+}
+
+.map-pro-wizard-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.map-pro-wizard-heading h3 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.map-pro-wizard-heading p {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.map-pro-wizard-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--md-sys-color-surface-container-lowest, var(--bg-primary));
+  border: 1px solid var(--md-sys-color-outline-variant, var(--border));
+}
+.map-pro-step-pill {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 160ms ease;
+}
+.map-pro-step-pill.active {
+  background: var(--md-sys-color-primary-container, var(--accent-glow));
+  color: var(--md-sys-color-primary, var(--accent));
+}
+
+.map-pro-wizard-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 20px 22px;
+}
+
+/* Step 1: Template Cards Grid */
+.map-pro-template-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.map-pro-template-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 14px;
+  gap: 10px;
+  border-radius: 16px;
+  border: 1.5px solid var(--md-sys-color-outline-variant, var(--border));
+  background: var(--md-sys-color-surface-container, var(--bg-tertiary));
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 160ms ease,
+              background 160ms ease,
+              box-shadow 160ms ease;
+}
+.map-pro-template-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--md-sys-color-outline, var(--border-hover));
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+}
+.map-pro-template-card.selected {
+  border-color: var(--md-sys-color-primary, var(--accent));
+  background: color-mix(in srgb, var(--md-sys-color-primary-container, var(--accent-glow)) 35%, var(--md-sys-color-surface-container, var(--bg-tertiary)));
+  box-shadow: 0 0 0 1px var(--md-sys-color-primary, var(--accent));
+}
+
+.map-pro-tpl-thumb {
+  width: 100%;
+  height: 92px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #0d1322;
+  display: block;
+}
+.map-pro-tpl-thumb canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.map-pro-tpl-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.map-pro-tpl-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.map-pro-tpl-badge {
+  font-size: 0.66rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--md-sys-color-surface-container-highest, var(--bg-hover));
+  color: var(--text-secondary);
+}
+.map-pro-tpl-desc {
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.map-pro-upload-banner {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px dashed var(--md-sys-color-outline, var(--border));
+  background: var(--md-sys-color-surface-container-lowest, var(--bg-primary));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.map-pro-upload-banner span {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+/* Step 2: Live Procedural Preview & Seed Tweaker */
+.map-pro-step2-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.map-pro-preview-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.map-pro-preview-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--md-sys-color-outline-variant, var(--border));
+  background: #0b1020;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.map-pro-preview-frame.shape-oval {
+  border-radius: 50%;
+}
+.map-pro-preview-frame canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.map-pro-preview-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  padding: 0 2px;
+}
+
+.map-pro-controls-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.map-pro-seed-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.map-pro-seed-row input {
+  flex: 1;
+}
+
+.map-pro-theme-pills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.map-pro-theme-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--md-sys-color-outline-variant, var(--border));
+  background: var(--md-sys-color-surface-container, var(--bg-tertiary));
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: all 140ms ease;
+}
+.map-pro-theme-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--md-sys-color-outline, var(--border-hover));
+}
+.map-pro-theme-btn.active {
+  border-color: var(--md-sys-color-primary, var(--accent));
+  background: var(--md-sys-color-primary-container, var(--accent-glow));
+  color: var(--md-sys-color-primary, var(--accent));
+  font-weight: 600;
+}
+.map-pro-theme-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  flex-shrink: 0;
+}
+
+.map-pro-wizard-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--md-sys-color-outline-variant, var(--border-subtle));
+  background: var(--md-sys-color-surface-container, var(--bg-secondary));
+  flex-shrink: 0;
+}
+
+/* ── 8. Desktop HUD Non-Overlap Polish ── */
+@media (min-width: 769px) {
+  #map-modal .map-floating-filter-dock {
+    top: 12px;
+    left: 14px;
+    padding: 4px 10px;
+  }
+  #map-modal .map-viewport.paint-mode-active .map-floating-filter-dock,
+  #map-modal .map-viewport:has(#map-studio-toolbar:not(.hidden)) .map-floating-filter-dock {
+    top: 66px;
+  }
+  #map-modal .map-legend {
+    left: 14px;
+    bottom: 14px;
+    padding: 5px 12px;
+    font-size: 0.72rem;
+    max-width: calc(100% - 420px);
+  }
+  #map-modal .map-floating-telemetry-dock {
+    right: 16px;
+    bottom: 14px;
+    padding: 4px 12px;
+  }
+  .map-pro-mobile-bar,
+  .map-pro-mobile-sheet-backdrop,
+  .map-pro-mobile-sheet {
+    display: none !important;
+  }
+}
+
+@media (max-width: 1100px) and (min-width: 769px) {
+  #map-modal .map-legend {
+    display: none;
+  }
+}
+
+/* ── 9. Mobile-Optimized Map Studio HUD & Bottom Sheet (<= 768px) ── */
+@media (max-width: 768px) {
+  #map-modal {
+    left: 0 !important;
+    width: 100vw !important;
+  }
+
+  #map-modal .map-header {
+    height: 54px;
+    min-height: 54px;
+    padding: 4px 8px !important;
+    gap: 6px;
+  }
+
+  /* Compact single-row mobile header: selector + wizard + fit + close */
+  #map-modal .map-title-group .logo-icon,
+  #map-modal .map-atlas-title-wrap,
+  #map-modal #btn-atlas-new-map,
+  #map-modal #btn-atlas-edit-map,
+  #map-modal #btn-atlas-delete-map,
+  #map-modal #btn-map-paint-mode,
+  #map-modal #btn-map-tools-menu {
+    display: none !important;
+  }
+
+  #map-modal .map-atlas-select {
+    flex: 1 1 auto;
+    max-width: calc(100vw - 186px);
+    min-width: 0;
+    height: 44px;
+    font-size: 0.85rem;
+  }
+
+  .map-pro-wizard-trigger {
+    min-width: 44px;
+    height: 44px;
+    padding: 0 12px;
+    font-size: 0.8rem;
+  }
+  .map-pro-wizard-trigger .wizard-btn-text-long {
+    display: none;
+  }
+
+  .map-pro-mobile-fit-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--md-sys-color-outline-variant, var(--border));
+    background: var(--md-sys-color-surface-container, var(--bg-tertiary));
+    color: var(--text-primary);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  #map-modal #btn-close-map {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* Hide desktop rail, legend, and verbose docks so mobile gets 92%+ pure map */
+  .map-pro-rail,
+  .map-pro-flyout,
+  #map-modal .map-legend {
+    display: none !important;
+  }
+
+  /* Filter dock hidden by default on mobile; shown cleanly when toggled via Tools Sheet */
+  #map-modal .map-floating-filter-dock {
+    display: none;
+  }
+  #map-modal .map-floating-filter-dock.mobile-filter-open {
+    display: flex;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    padding: 8px 10px;
+    border-radius: 16px;
+    gap: 6px;
+    z-index: 28;
+  }
+
+  /* Compact zoom pill on mobile (hide noisy coords/pin text) */
+  #map-modal .map-floating-telemetry-dock {
+    bottom: 70px;
+    right: 10px;
+    left: auto !important;
+    max-width: calc(100vw - 24px);
+    padding: 4px 6px;
+    gap: 4px;
+  }
+  #map-modal .map-floating-telemetry-dock .map-stats {
+    display: none;
+  }
+  #map-modal .map-zoom-cluster .icon-btn {
+    width: 40px;
+    height: 40px;
+    font-size: 1rem;
+  }
+
+  /* Touch-friendly Paint Studio bar on mobile */
+  #map-modal #map-studio-toolbar {
+    top: 8px !important;
+    left: 8px !important;
+    right: 8px !important;
+    transform: none !important;
+    max-width: calc(100% - 16px) !important;
+    border-radius: 16px !important;
+    padding: 8px 10px !important;
+    overflow-x: auto !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+  }
+  #map-modal #map-studio-toolbar .studio-btn,
+  #map-modal #map-studio-toolbar .btn {
+    min-height: 38px;
+    padding: 6px 10px;
+    white-space: nowrap;
+  }
+  #map-modal #map-studio-toolbar .palette-swatch {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+
+  /* Mobile Floating Bottom Dock Pill (inside #map-viewport which is already docked above #mobile-bottom-nav) */
+  .map-pro-mobile-bar {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%);
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--md-sys-color-surface-container-high, var(--bg-secondary)) 94%, transparent);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--md-sys-color-outline-variant, var(--border));
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+  .map-pro-mobile-pill-btn {
+    height: 44px;
+    min-width: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 0.82rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .map-pro-mobile-pill-btn.primary {
+    background: var(--md-sys-color-primary, var(--accent));
+    color: var(--md-sys-color-on-primary, #ffffff);
+  }
+  .map-pro-mobile-pill-btn.active {
+    background: var(--md-sys-color-primary-container, var(--accent-glow));
+    color: var(--md-sys-color-primary, var(--accent));
+  }
+
+  /* Mobile Collapsible Cartography Tools Bottom Sheet */
+  .map-pro-mobile-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10010;
+    background: rgba(5, 7, 12, 0.52);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+  .map-pro-mobile-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10015;
+    max-height: 82dvh;
+    background: var(--md-sys-color-surface-container-low, var(--bg-secondary));
+    border-top: 1px solid var(--md-sys-color-outline-variant, var(--border));
+    border-radius: 24px 24px 0 0;
+    padding: 10px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -16px 42px rgba(0, 0, 0, 0.48);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+    animation: mapProSheetUp 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes mapProSheetUp {
+    from { transform: translateY(100%); }
+    to   { transform: translateY(0); }
+  }
+
+  .map-pro-sheet-handle {
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--md-sys-color-outline-variant, var(--border));
+    margin: 0 auto 2px;
+    flex-shrink: 0;
+  }
+
+  .map-pro-sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .map-pro-sheet-title {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .map-pro-sheet-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .map-pro-sheet-tile {
+    min-height: 68px;
+    padding: 10px 6px;
+    border-radius: 14px;
+    border: 1px solid var(--md-sys-color-outline-variant, var(--border));
+    background: var(--md-sys-color-surface-container, var(--bg-tertiary));
+    color: var(--text-primary);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+  }
+  .map-pro-sheet-tile.active {
+    border-color: var(--md-sys-color-primary, var(--accent));
+    background: var(--md-sys-color-primary-container, var(--accent-glow));
+    color: var(--md-sys-color-primary, var(--accent));
+  }
+
+  .map-pro-sheet-subpanel {
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--md-sys-color-surface-container, var(--bg-tertiary));
+    border: 1px solid var(--md-sys-color-outline-variant, var(--border));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Wizard as full-width bottom sheet on mobile */
+  .map-pro-wizard-overlay {
+    padding: 0;
+    align-items: flex-end;
+  }
+  .map-pro-wizard-dialog {
+    width: 100%;
+    max-height: 92dvh;
+    border-radius: 24px 24px 0 0;
+  }
+  .map-pro-wizard-header {
+    padding: 14px 16px;
+    flex-wrap: wrap;
+  }
+  .map-pro-wizard-body {
+    padding: 14px 16px;
+  }
+  .map-pro-template-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .map-pro-tpl-thumb {
+    height: 74px;
+  }
+  .map-pro-step2-layout {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .map-pro-wizard-footer {
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  .map-pro-wizard-footer .btn {
+    min-height: 44px;
+  }
+  .map-pro-mode-banner {
+    top: 8px;
+    padding: 6px 12px;
+    font-size: 0.76rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 16px;
+  }
+  .map-pro-blank-pill {
+    bottom: 70px;
+    width: calc(100% - 24px);
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 400px) {
+  .map-pro-template-grid {
+    grid-template-columns: 1fr;
+  }
+}

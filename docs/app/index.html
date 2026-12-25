@@ -11,6 +11,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css?v=2.2.0" />
+  <link rel="stylesheet" href="css/mobile-pc-polish.css?v=2.2.0" />
+  <link rel="stylesheet" href="css/obsidian-graph.css?v=2.2.0" />
+  <link rel="stylesheet" href="css/map-creator-pro.css?v=2.2.0" />
 </head>
 <body>
   <!-- ───────── Ambient Animated Theme Backdrop ───────── -->
@@ -3167,8 +3170,118 @@
   <!-- Toast container -->
   <div id="toast-container" class="toast-container"></div>
 
+  <!-- ───────── Material Design 3 Mobile Bottom Navigation Bar (<= 768px) ───────── -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Mobile Navigation">
+    <button type="button" id="mobile-nav-vault" class="mobile-nav-item" data-mobile-nav="vault" aria-label="Vault and Notes">
+      <span class="mobile-nav-pill">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+      </span>
+      <span class="mobile-nav-label">Vault</span>
+    </button>
+    <button type="button" id="mobile-nav-home" class="mobile-nav-item active" data-mobile-nav="home" aria-label="Home Dashboard" aria-current="page">
+      <span class="mobile-nav-pill">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </span>
+      <span class="mobile-nav-label">Home</span>
+    </button>
+    <button type="button" id="mobile-nav-graph" class="mobile-nav-item" data-mobile-nav="graph" aria-label="Galaxy Graph">
+      <span class="mobile-nav-pill">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><line x1="8.5" y1="7.5" x2="15.5" y2="16.5"/><line x1="8.5" y1="6" x2="15.5" y2="6"/></svg>
+      </span>
+      <span class="mobile-nav-label">Graph</span>
+    </button>
+    <button type="button" id="mobile-nav-map" class="mobile-nav-item" data-mobile-nav="map" aria-label="Universe Atlas and Map">
+      <span class="mobile-nav-pill">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+      </span>
+      <span class="mobile-nav-label">Atlas</span>
+    </button>
+    <button type="button" id="mobile-nav-more" class="mobile-nav-item" data-mobile-nav="more" aria-label="More Workspace Tools" aria-haspopup="dialog" aria-controls="mobile-more-sheet">
+      <span class="mobile-nav-pill">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      </span>
+      <span class="mobile-nav-label">More</span>
+    </button>
+  </nav>
+
+  <!-- ───────── Material Design 3 Mobile More / Tools Bottom Sheet ───────── -->
+  <div id="mobile-more-sheet" class="mobile-more-sheet-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mobile-more-sheet-title">
+    <div id="mobile-more-backdrop" class="mobile-more-backdrop"></div>
+    <div class="mobile-more-sheet-card">
+      <div class="mobile-sheet-drag-handle" aria-hidden="true"><span></span></div>
+      <div class="mobile-more-header">
+        <div>
+          <h3 id="mobile-more-sheet-title" class="mobile-more-title">Workspace Tools</h3>
+          <p class="mobile-more-subtitle">Worldbuilding, quick search &amp; preferences</p>
+        </div>
+        <button type="button" id="btn-close-mobile-more" class="icon-btn mobile-more-close" aria-label="Close workspace tools">✕</button>
+      </div>
+      <div class="mobile-more-grid">
+        <button type="button" id="mobile-more-timeline" class="mobile-more-tile" data-mobile-action="timeline">
+          <span class="mobile-more-tile-icon tile-chapter">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </span>
+          <span class="mobile-more-tile-label">Timeline</span>
+          <span class="mobile-more-tile-sub">Chronology</span>
+        </button>
+        <button type="button" id="mobile-more-codex" class="mobile-more-tile" data-mobile-action="codex">
+          <span class="mobile-more-tile-icon tile-lore">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </span>
+          <span class="mobile-more-tile-label">Codex</span>
+          <span class="mobile-more-tile-sub">Characters</span>
+        </button>
+        <button type="button" id="mobile-more-search" class="mobile-more-tile" data-mobile-action="search">
+          <span class="mobile-more-tile-icon tile-world">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          </span>
+          <span class="mobile-more-tile-label">Quick Search</span>
+          <span class="mobile-more-tile-sub">Jump anywhere</span>
+        </button>
+        <button type="button" id="mobile-more-new-note" class="mobile-more-tile" data-mobile-action="new-note">
+          <span class="mobile-more-tile-icon tile-accent">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </span>
+          <span class="mobile-more-tile-label">New Note</span>
+          <span class="mobile-more-tile-sub">Draft or lore</span>
+        </button>
+        <button type="button" id="mobile-more-sprint" class="mobile-more-tile" data-mobile-action="sprint">
+          <span class="mobile-more-tile-icon tile-neutral">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </span>
+          <span class="mobile-more-tile-label">Word Goal</span>
+          <span class="mobile-more-tile-sub">Sprint timer</span>
+        </button>
+        <button type="button" id="mobile-more-focus" class="mobile-more-tile" data-mobile-action="focus">
+          <span class="mobile-more-tile-icon tile-neutral">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          </span>
+          <span class="mobile-more-tile-label">Focus Mode</span>
+          <span class="mobile-more-tile-sub">Zen canvas</span>
+        </button>
+        <button type="button" id="mobile-more-settings" class="mobile-more-tile" data-mobile-action="settings">
+          <span class="mobile-more-tile-icon tile-neutral">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </span>
+          <span class="mobile-more-tile-label">Settings</span>
+          <span class="mobile-more-tile-sub">Themes &amp; vault</span>
+        </button>
+        <button type="button" id="mobile-more-guide" class="mobile-more-tile" data-mobile-action="guide">
+          <span class="mobile-more-tile-icon tile-neutral">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </span>
+          <span class="mobile-more-tile-label">Guide</span>
+          <span class="mobile-more-tile-sub">Walkthrough</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script src="js/storage.js?v=2.2.0"></script>
   <script src="js/markdown.js?v=2.2.0"></script>
   <script src="js/app.js?v=2.2.0"></script>
+  <script src="js/obsidian-graph.js?v=2.2.0"></script>
+  <script src="js/map-creator-pro.js?v=2.2.0"></script>
+  <script src="js/author-polish.js?v=2.2.0"></script>
 </body>
 </html>

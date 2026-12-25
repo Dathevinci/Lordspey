@@ -785,6 +785,9 @@ Confidential author reference sheet for character backstories, plot twists, psyc
       localStorage.removeItem(MAP_IMAGE_KEY);
       localStorage.removeItem(MAP_SHAPE_KEY);
       localStorage.removeItem(MAP_REGIONS_KEY);
+      localStorage.removeItem(MAP_DATA_KEY);
+      localStorage.removeItem(MAPS_REGISTRY_KEY);
+      localStorage.removeItem(ACTIVE_MAP_ID_KEY);
       localStorage.removeItem(TIMELINE_KEY);
       localStorage.removeItem(CHARACTERS_KEY);
       localStorage.removeItem(RELATIONSHIPS_KEY);

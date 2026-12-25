@@ -30,7 +30,10 @@ const testSuites = [
   'test_github_pages_site.js',
   'test_universe_atlas.js',
   'test_v2_obsidian_ui.js',
-  'test_rust_architecture.js'
+  'test_rust_architecture.js',
+  'test_obsidian_graph_pro.js',
+  'test_map_creator_pro.js',
+  'test_author_polish.js'
 ];
 
 let passedCount = 0;

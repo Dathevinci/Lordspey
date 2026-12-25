@@ -477,11 +477,11 @@ body {
 .sidebar-expand-btn {
   position: fixed;
   top: calc(12px + var(--safe-top));
-  left: calc(12px + var(--safe-left));
-  z-index: 5;
+  left: calc(var(--nav-rail-width, 56px) + 12px + var(--safe-left));
+  z-index: 25;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 200ms ease;
+  transition: opacity 200ms ease, background 180ms cubic-bezier(0.16, 1, 0.3, 1);
   background: var(--bg-secondary);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
@@ -8180,15 +8180,19 @@ body[data-theme="sepia"][data-animated-theme]:not([data-animated-theme="none"]) 
   z-index: 8;
 }
 
-.workspace-tabs-container {
+.workspace-tabs-container,
+.workspace-tab-scroll {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
   height: 100%;
 }
-.workspace-tabs-container::-webkit-scrollbar {
+.workspace-tabs-container::-webkit-scrollbar,
+.workspace-tab-scroll::-webkit-scrollbar {
   display: none;
 }
 
