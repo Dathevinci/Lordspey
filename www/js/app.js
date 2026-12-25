@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '2.2.0';
+  const APP_VERSION = '2.3.0';
   const UPDATE_API_URL = 'https://api.github.com/repos/Dathevinci/Lordspey/releases/latest';
 
   const ALIAS_SELECTORS = {
@@ -1401,10 +1401,11 @@
 
     showMainMenu();
 
-    // Version 2.2.0 Celebration Launch Announcement ("We finally made it to Version 2.2.0!")
-    // Ensures zero overlay stacking on launch: shows only the clean v2.2.0 release popup once.
+    // Version 2.3.0 Celebration Launch Announcement ("We finally made it to Version 2.3.0!")
+    // Ensures zero overlay stacking on launch: shows only the clean v2.3.0 release popup once.
     try {
-      if (typeof localStorage !== 'undefined' && !localStorage.getItem('lordspey_v2_2_0_seen')) {
+      if (typeof localStorage !== 'undefined' && !localStorage.getItem('lordspey_v2_3_0_seen')) {
+        localStorage.setItem('lordspey_v2_3_0_seen', 'true');
         localStorage.setItem('lordspey_v2_2_0_seen', 'true');
         localStorage.setItem('lordspey_v2_1_2_seen', 'true');
         localStorage.setItem('lordspey_v2_seen', 'true');
@@ -14043,16 +14044,15 @@
   function renderWhatsNewHtml(features = WHATS_NEW_V110_FEATURES) {
     return `
       <div class="whats-new-intro" style="font-size: 0.86rem; color: var(--text-secondary); margin-bottom: 12px; line-height: 1.5;">
-        <strong>We finally made it to Version 2.2.0!</strong> An eye-catching Author Studio powered by a Native Rust &amp; Tauri v2 Core Engine, 3D Luminescent Galaxy &amp; Codex Nodes, Floating Universe Atlas HUD Docks, and Bento Settings:
+        <strong>We finally made it to Version 2.3.0!</strong> A comprehensive PC &amp; Mobile Material Design 3 overhaul featuring Obsidian Graph Pro, Map Creator Pro Procedural Cartography, and deeply polished authoring ergonomics:
       </div>
       <div class="whats-new-v111-patch" style="background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 16px;">
-        <div style="font-weight: 600; font-size: 0.88rem; color: var(--text-primary); margin-bottom: 6px;">v2.2.0 Native Rust Core, Luminescent Nodes, Atlas HUD Docks &amp; Bento Settings</div>
+        <div style="font-weight: 600; font-size: 0.88rem; color: var(--text-primary); margin-bottom: 6px;">v2.3.0 PC &amp; Mobile M3 UI, Obsidian Graph Pro, Map Creator Pro &amp; Author Polish</div>
         <ul style="font-size: 0.82rem; color: var(--text-secondary); margin: 0; padding-left: 18px; line-height: 1.5;">
-          <li><strong>Native Rust &amp; Tauri v2 Core Engine:</strong> Pure Rust manuscript engine (<code>src-tauri/</code> &amp; <code>window.RustBridge</code>) delivering instant word/sentence/paragraph metrics, Flesch-Kincaid readability, code-aware <code>[[Wiki-Link]]</code> &amp; outline indexing, and validated <code>.spey</code> vault I/O with seamless Web/Electron fallback.</li>
-          <li><strong>Eye-Catching Author UI &amp; Writing Pulse:</strong> Live Dashboard Writing Pulse strip tracking total vault words, chapters, lore entries, and daily word goals alongside a de-cluttered distraction-free editor top bar.</li>
-          <li><strong>3D Luminescent Galaxy Graph &amp; Codex Web Nodes:</strong> Radial 3D sphere lighting, specular highlights, and atmospheric corona halos across the Living Galaxy Graph and Character Relationship Web.</li>
-          <li><strong>Universe Atlas Floating HUD Docks &amp; Jewel Pins:</strong> Frosted-glass floating filter and coordinate telemetry docks on the map canvas with 12 bespoke vector landmark icons (<code>MAP_PIN_GLYPHS</code>) and Docked Obsidian Workspace Views.</li>
-          <li><strong>Bento Settings with Instant Filter Search &amp; Typography Preview:</strong> Real-time settings search bar and interactive manuscript typography preview card (<em>Lora</em>, <em>Inter</em>, <em>JetBrains Mono</em>, <em>Playfair Display</em>).</li>
+          <li><strong>PC &amp; Mobile Material Design 3 Overhaul:</strong> Dedicated 5-tab Mobile Bottom Navigation &amp; 8-tool More Sheet, swipe-to-close drawer/sheet gestures, <code>--app-dvh</code> virtual keyboard stabilization, 44px touch targets, and crisp WCAG contrast across Dark, Light, and Sepia themes.</li>
+          <li><strong>Obsidian Graph Pro &amp; Codex Web Upgrade:</strong> Crisp HiDPI degree-sized vector nodes, smooth 1-hop/2-hop neighbor focus dimming, Local vs. Global graph toggle, collapsible Display &amp; Forces drawer, floating Node Inspector, and 1:1 HiDPI Character Codex Web.</li>
+          <li><strong>Map Creator Pro &amp; Procedural Cartography Studio:</strong> 2-step Guided Map Creator Wizard with live seeded preview across 7 deterministic fBm templates, Hex/Square/Polar grids, Compass Rose, calibrated Distance Scale Bar &amp; Ruler, Typography Map Labels, Curved Vector Routes, slim 52px/54px headers, and Mobile Cartography Tools sheet.</li>
+          <li><strong>Core Author Ergonomics:</strong> Universal Smart Quick Switcher (<code>Ctrl+K</code>) searching Notes, <code>@</code>Characters, <code>#</code>Timeline Events, <code>~</code>Atlas Maps &amp; <code>&gt;</code>Quick Actions, plus Editor Quick Slash Commands (<code>/</code>), Obsidian Wiki-Link Autocomplete (<code>[[</code>), and mobile-native Stream Timeline.</li>
         </ul>
       </div>
       <div class="whats-new-grid">
@@ -14213,17 +14213,17 @@
     const downloadIcon = $('#btn-download-update-icon');
     const githubLink = $('#btn-view-release-github');
 
-    if (badgeEl) badgeEl.textContent = `WHAT'S NEW IN v${APP_VERSION} — VERSION 2.2.0`;
-    if (titleEl) titleEl.textContent = `We finally made it to Version 2.2.0!`;
+    if (badgeEl) badgeEl.textContent = `WHAT'S NEW IN v${APP_VERSION} — VERSION 2.3.0`;
+    if (titleEl) titleEl.textContent = `We finally made it to Version 2.3.0!`;
     if (curVerChip) curVerChip.textContent = `Installed: v${APP_VERSION}`;
     if (arrowEl) arrowEl.textContent = '✦';
     if (newVerChip) {
       newVerChip.textContent = `Latest Edition ✓`;
       newVerChip.className = 'update-version-chip update-chip-installed';
     }
-    if (notesHeadingEl) notesHeadingEl.textContent = `We finally made it to Version 2.2.0! — Release Highlights`;
+    if (notesHeadingEl) notesHeadingEl.textContent = `We finally made it to Version 2.3.0! — Release Highlights`;
     if (guaranteeEl) {
-      guaranteeEl.innerHTML = `<strong>We finally made it to Version 2.2.0!</strong> Built for serious novelists, worldbuilders, and story architects. All manuscript drafts, vault lore, universe maps, characters, and settings are active and safeguarded.`;
+      guaranteeEl.innerHTML = `<strong>We finally made it to Version 2.3.0!</strong> Built for serious novelists, worldbuilders, and story architects. All manuscript drafts, vault lore, universe maps, characters, and settings are active and safeguarded.`;
     }
     if (dismissBtn) {
       dismissBtn.textContent = 'Close';
@@ -14350,9 +14350,9 @@
 
   function triggerTestUpdateNotification() {
     const demoPayload = {
-      tag_name: 'v2.3.0 (Preview)',
-      latestVersion: '2.3.0',
-      name: 'Lord Spey v2.3.0 (Demo)',
+      tag_name: 'v2.4.0 (Preview)',
+      latestVersion: '2.4.0',
+      name: 'Lord Spey v2.4.0 (Demo)',
       body: '### Update Preview\n- Preview of future updates and notifications\n- Seamless one-click background updates\n- Automated pre-update snapshot backup\n- Full vault safety guarantee',
       html_url: 'https://github.com/Dathevinci/Lordspey/releases',
       isDemo: true
@@ -14360,7 +14360,7 @@
     showUpdateNotification(demoPayload);
     const bannerVer = $('#update-banner-version');
     if (bannerVer) {
-      bannerVer.textContent = 'v2.3.0 (Preview)';
+      bannerVer.textContent = 'v2.4.0 (Preview)';
     }
     toast('Update notification preview banner triggered! Click "Update Now" to preview the update modal.', 'info');
   }
@@ -14621,10 +14621,10 @@
       const cleanVer = String(ver || APP_VERSION).replace(/^v/i, '');
       return [
         `### What's New in v${cleanVer}`,
-        '- **Material Design 3 + Google Docs & Obsidian Hybrid**: Crisp tonal surfaces, centered document page sheet toggle, and zero clutter.',
-        '- **Upgraded Universe Atlas & Map Studio**: Live territory polygon drawing, 5 map backdrops, 6 procedural world & planet generators, and clean HUD isolation.',
-        '- **Release & Update Broadcast Center**: Compose, preview, and dispatch multi-platform updates cleanly across Windows, Android, and Web.',
-        '- **100% Vault Protection**: Automatic safety snapshot created before every update.'
+        '- **PC & Mobile Material Design 3 Overhaul**: Dedicated 5-tab Mobile Bottom Navigation, 8-tool More Sheet, swipe gestures, keyboard viewport stabilization, and clutter-free Dark/Light/Sepia layouts.',
+        '- **Obsidian Graph Pro & Codex Web**: Crisp HiDPI degree-sized nodes, 1-hop/2-hop neighbor focus dimming, Local/Global toggle, collapsible Display & Forces drawer, and 1:1 HiDPI Character Codex Web.',
+        '- **Map Creator Pro & Procedural Cartography**: 2-step Guided Map Wizard with 7 deterministic fBm templates, Hex/Square/Polar grids, Compass Rose, Distance Ruler, Labels, Curved Routes & Mobile Tools Sheet.',
+        '- **Author Ergonomics & 100% Vault Protection**: Universal Smart Quick Switcher (`Ctrl+K`), Slash Commands (`/`), Wiki-Link Autocomplete (`[[`), and automated pre-update safety snapshots.'
       ].join('\n');
     }
 
@@ -14845,8 +14845,8 @@
           showUpdateModal(cachedLatestReleaseData);
         } else {
           showUpdateModal({
-            tag_name: 'v2.3.0',
-            name: 'Lord Spey v2.3.0 (Demo)',
+            tag_name: 'v2.4.0',
+            name: 'Lord Spey v2.4.0 (Demo)',
             body: '### Update Preview\n- Preview of future updates and notifications\n- Seamless one-click background updates\n- Automated pre-update snapshot backup\n- Full vault safety guarantee',
             html_url: 'https://github.com/Dathevinci/Lordspey/releases'
           }, true);

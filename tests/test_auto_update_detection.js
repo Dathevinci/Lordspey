@@ -234,25 +234,25 @@ const path = require('path');
   assert(dashboardBadge.classList.contains('hidden'), 'Dashboard badge must start hidden');
   assert(dashboardIndicator.classList.contains('hidden'), 'Dashboard update indicator must start hidden');
 
-  // Trigger update notification with newer release v2.3.0
+  // Trigger update notification with newer release v2.4.0
   window.showLordSpeyUpdateNotification({
-    tag_name: 'v2.3.0',
-    latestVersion: '2.3.0',
-    name: 'Lord Spey v2.3.0',
-    body: '### What\'s New in v2.3.0\n- Dynamic update notifications\n- Automated backup guarantee',
-    html_url: 'https://github.com/Dathevinci/Lordspey/releases/tag/v2.3.0'
+    tag_name: 'v2.4.0',
+    latestVersion: '2.4.0',
+    name: 'Lord Spey v2.4.0',
+    body: '### What\'s New in v2.4.0\n- Dynamic update notifications\n- Automated backup guarantee',
+    html_url: 'https://github.com/Dathevinci/Lordspey/releases/tag/v2.4.0'
   });
 
   assert(!banner.classList.contains('hidden'), 'Update banner must become visible');
-  assert.strictEqual(bannerVer.textContent, 'v2.3.0', 'Update banner must show latest version tag');
+  assert.strictEqual(bannerVer.textContent, 'v2.4.0', 'Update banner must show latest version tag');
   assert(!sidebarBadge.classList.contains('hidden'), 'Sidebar gear badge must become visible');
   assert(!ribbonBadge.classList.contains('hidden'), 'Activity Ribbon gear badge must become visible');
   assert(!dashboardBadge.classList.contains('hidden'), 'Dashboard settings badge must become visible');
   assert(!dashboardIndicator.classList.contains('hidden'), 'Dashboard update indicator button must become visible');
-  assert.strictEqual(dashboardUpdateText.textContent, 'Update to v2.3.0', 'Dashboard indicator text must show update target');
+  assert.strictEqual(dashboardUpdateText.textContent, 'Update to v2.4.0', 'Dashboard indicator text must show update target');
   assert(btnGear.classList.contains('has-update'), 'Sidebar gear button must have .has-update class');
   assert(btnRibbonSettings.classList.contains('has-update'), 'Ribbon settings button must have .has-update class');
-  console.log('✓ Banner, sidebar/ribbon gear badges, and dashboard indicators successfully display new version v2.3.0');
+  console.log('✓ Banner, sidebar/ribbon gear badges, and dashboard indicators successfully display new version v2.4.0');
 
   // 5. Testing Banner Interaction: [Update Now] opens #modal-update
   console.log('--- 5. Testing [Update Now] Banner Click & Modal Opening ---');
@@ -265,7 +265,7 @@ const path = require('path');
   assert(!ribbonBadge.classList.contains('hidden'), 'Ribbon badge must stay visible while update is pending');
 
   const newVerChip = getOrCreateElement('update-new-version-chip');
-  assert(newVerChip.textContent.includes('v2.3.0'), 'Version chip must display new version');
+  assert(newVerChip.textContent.includes('v2.4.0'), 'Version chip must display new version');
   window.closeLordSpeyUpdateModal();
   assert(modalUpdate.classList.contains('hidden'), 'Modal must close cleanly');
   console.log('✓ [Update Now] button opens update modal and transitions state cleanly');
@@ -281,7 +281,7 @@ const path = require('path');
   // 7. Testing Banner Dismissal Preserving Subtle Badges
   console.log('--- 7. Testing Banner Dismissal Preserving Subtle Badges ---');
   // Show banner again
-  window.showLordSpeyUpdateNotification({ tag_name: 'v2.3.0', latestVersion: '2.3.0' });
+  window.showLordSpeyUpdateNotification({ tag_name: 'v2.4.0', latestVersion: '2.4.0' });
   assert(!banner.classList.contains('hidden'));
 
   const btnBannerDismiss = getOrCreateElement('btn-banner-dismiss-update');
@@ -297,8 +297,8 @@ const path = require('path');
   const checkTimestamp = Date.now();
   mockLocalStorage['lordspey_last_update_check'] = String(checkTimestamp);
   mockLocalStorage['lordspey_cached_release'] = JSON.stringify({
-    tag_name: 'v2.3.0',
-    latestVersion: 'v2.3.0',
+    tag_name: 'v2.4.0',
+    latestVersion: 'v2.4.0',
     hasUpdate: true
   });
 
@@ -306,14 +306,14 @@ const path = require('path');
   let fetchCalled = false;
   global.fetch = async () => {
     fetchCalled = true;
-    return { ok: true, json: async () => ({ tag_name: 'v2.3.0' }) };
+    return { ok: true, json: async () => ({ tag_name: 'v2.4.0' }) };
   };
 
   const result = await window.checkLordSpeyUpdates(false);
   assert.strictEqual(fetchCalled, false, 'Fetch must not be called when recent check is cached within 15 minutes');
   assert.strictEqual(result.cached, true, 'Result must indicate cached response');
   assert.strictEqual(result.hasUpdate, true, 'Result must report hasUpdate from cache');
-  assert.strictEqual(bannerVer.textContent, 'v2.3.0', 'Banner must display cached v2.3.0 version');
+  assert.strictEqual(bannerVer.textContent, 'v2.4.0', 'Banner must display cached v2.4.0 version');
   // Rate-limiting check when no cached release is in localStorage
   delete mockLocalStorage['lordspey_cached_release'];
   mockLocalStorage['lordspey_last_update_check'] = String(Date.now() - 60000); // 1 minute ago
@@ -444,7 +444,7 @@ const path = require('path');
   // Fallback version in modal must use APP_VERSION, never 1.1.0
   window.showLordSpeyUpdateModal({});
   const curVerChipTest = getOrCreateElement('update-current-version-chip');
-  assert(curVerChipTest.textContent.includes('v2.2.0'), 'Modal current version chip must display v2.2.0');
+  assert(curVerChipTest.textContent.includes('v2.3.0'), 'Modal current version chip must display v2.3.0');
   window.closeLordSpeyUpdateModal();
 
   // Test notification preserves demo mode when clicked via dashboard indicator
@@ -458,27 +458,27 @@ const path = require('path');
   // 13. Testing Platform-Specific Direct Binary Download & Markdown Release Notes in #modal-update
   console.log('--- 13. Testing Windows (.exe) & Android (.apk) Direct Binary Resolution ---');
   const releaseAssetsPayload = {
-    tag_name: 'v2.2.0',
-    name: 'Lord Spey v2.2.0 — Native Rust & Tauri v2 Core Engine',
-    body: '## Lord Spey v2.2.0\n- **Native Rust & Tauri v2 Core Engine**\n- **3D Luminescent Galaxy Graph**',
-    html_url: 'https://github.com/Dathevinci/Lordspey/releases/tag/v2.2.0',
+    tag_name: 'v2.3.0',
+    name: 'Lord Spey v2.3.0 — PC & Mobile M3 Redesign, Obsidian Graph Pro & Map Creator Pro',
+    body: '## Lord Spey v2.3.0\n- **Native Rust & Tauri v2 Core Engine**\n- **Obsidian Graph Pro & Map Creator Pro**',
+    html_url: 'https://github.com/Dathevinci/Lordspey/releases/tag/v2.3.0',
     assets: [
-      { name: 'app-debug.apk', browser_download_url: 'https://github.com/Dathevinci/Lordspey/releases/download/v2.2.0/app-debug.apk' },
-      { name: 'Lord.Spey.2.2.0.exe', browser_download_url: 'https://github.com/Dathevinci/Lordspey/releases/download/v2.2.0/Lord.Spey.2.2.0.exe' },
-      { name: 'Lord.Spey.apk', browser_download_url: 'https://github.com/Dathevinci/Lordspey/releases/download/v2.2.0/Lord.Spey.apk' },
-      { name: 'Lord.Spey.Setup.2.2.0.exe', browser_download_url: 'https://github.com/Dathevinci/Lordspey/releases/download/v2.2.0/Lord.Spey.Setup.2.2.0.exe' }
+      { name: 'app-debug.apk', browser_download_url: 'https://github.com/Dathevinci/Lordspey/releases/download/v2.3.0/app-debug.apk' },
+      { name: 'Lord.Spey.2.3.0.exe', browser_download_url: 'https://github.com/Dathevinci/Lordspey/releases/download/v2.3.0/Lord.Spey.2.3.0.exe' },
+      { name: 'Lord.Spey.apk', browser_download_url: 'https://github.com/Dathevinci/Lordspey/releases/download/v2.3.0/Lord.Spey.apk' },
+      { name: 'Lord.Spey.Setup.2.3.0.exe', browser_download_url: 'https://github.com/Dathevinci/Lordspey/releases/download/v2.3.0/Lord.Spey.Setup.2.3.0.exe' }
     ]
   };
 
-  // Windows platform: must select Lord.Spey.Setup.2.2.0.exe over portable .exe
+  // Windows platform: must select Lord.Spey.Setup.2.3.0.exe over portable .exe
   window.navigator.platform = 'Win32';
   window.navigator.userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';
   window.showLordSpeyUpdateModal(releaseAssetsPayload);
   const dlBtnEl = getOrCreateElement('btn-download-update');
   const dlTextEl = getOrCreateElement('btn-download-update-text');
   const relNotesEl = getOrCreateElement('update-release-notes');
-  assert.strictEqual(dlBtnEl.href, 'https://github.com/Dathevinci/Lordspey/releases/download/v2.2.0/Lord.Spey.Setup.2.2.0.exe');
-  assert.strictEqual(dlTextEl.textContent, 'Download Installer (Lord.Spey.Setup.2.2.0.exe)');
+  assert.strictEqual(dlBtnEl.href, 'https://github.com/Dathevinci/Lordspey/releases/download/v2.3.0/Lord.Spey.Setup.2.3.0.exe');
+  assert.strictEqual(dlTextEl.textContent, 'Download Installer (Lord.Spey.Setup.2.3.0.exe)');
   assert(relNotesEl.innerHTML.includes('Native Rust &amp; Tauri v2 Core Engine') || relNotesEl.innerHTML.includes('Native Rust & Tauri v2 Core Engine'));
   window.closeLordSpeyUpdateModal();
 
@@ -486,7 +486,7 @@ const path = require('path');
   window.navigator.platform = 'Linux armv8l';
   window.navigator.userAgent = 'Mozilla/5.0 (Linux; Android 14; Pixel 8)';
   window.showLordSpeyUpdateModal(releaseAssetsPayload);
-  assert.strictEqual(dlBtnEl.href, 'https://github.com/Dathevinci/Lordspey/releases/download/v2.2.0/Lord.Spey.apk');
+  assert.strictEqual(dlBtnEl.href, 'https://github.com/Dathevinci/Lordspey/releases/download/v2.3.0/Lord.Spey.apk');
   assert.strictEqual(dlTextEl.textContent, 'Download Android APK (Lord.Spey.apk)');
   window.closeLordSpeyUpdateModal();
   console.log('✓ Windows NSIS installer and Android named APK direct download URLs verified');
@@ -506,7 +506,7 @@ const path = require('path');
 
   broadcastVer.value = '';
   btnBroadcastAutofill.click();
-  assert.strictEqual(broadcastVer.value, 'v2.2.0', 'Auto-fill must populate current version tag');
+  assert.strictEqual(broadcastVer.value, 'v2.3.0', 'Auto-fill must populate current version tag');
   assert(broadcastNotes.value.includes('Material Design 3'), 'Auto-fill must populate structured Markdown highlights');
 
   broadcastVer.value = 'v2.4.0';

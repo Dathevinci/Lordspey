@@ -25,33 +25,32 @@ async function main() {
   }
 
   const repo = 'Dathevinci/Lordspey';
-  const tag = 'v2.2.0';
-  const releaseName = 'Lord Spey v2.2.0 — Native Rust & Tauri v2 Core Engine, Luminescent Graph/Codex Nodes, Atlas HUD Docks & Bento Settings';
-  const releaseBody = `## Lord Spey v2.2.0 — We finally made it to Version 2.2.0!
+  const tag = 'v2.3.0';
+  const releaseName = 'Lord Spey v2.3.0 — PC & Mobile M3 Redesign, Obsidian Graph Pro, Map Creator Pro & Author UX Polish';
+  const releaseBody = `## Lord Spey v2.3.0 — We finally made it to Version 2.3.0!
 
-An eye-catching Author Studio upgrade combining a **Native Rust & Tauri v2 Core Engine**, **3D Luminescent Galaxy & Codex Web Nodes**, **Floating Universe Atlas HUD Docks**, **Bento Settings**, and a **Dashboard Writing Pulse** strip.
+A deep end-to-end upgrade delivering a **clutter-free PC & Mobile Material Design 3 UI**, **Obsidian Graph Pro & Codex Web**, **Map Creator Pro & Procedural Cartography Studio**, and **upgraded Core Author Ergonomics** — verified across Desktop (1440×900) and Mobile (390×844) in Dark, Light, and Sepia themes.
 
-### ✦ What's New & Improved in v2.2.0
-- **🦀 Native Rust & Tauri v2 Core Engine (\`src-tauri/\` & \`window.RustBridge\`)**:
-  - Pure Rust manuscript analytics engine (\`compute_manuscript_metrics\`) calculating words, characters, sentences, paragraphs, reading/speaking duration, and Flesch-Kincaid readability scores.
-  - Code-aware \`[[Wiki-Link]]\` and \`# Heading\` / \`* * *\` scene-break outline indexer (\`extract_wiki_links\`, \`extract_outline\`, \`render_markdown\`).
-  - Validated native \`.spey\` project bundle I/O (\`validate_spey_package\`, \`rust_read_spey_file\`, \`rust_write_spey_file\`, \`rust_get_startup_spey\`) with seamless Web/Electron fallback.
-- **✍️ Eye-Catching Author UI & Dashboard Writing Pulse**:
-  - **Dashboard Writing Pulse Strip (\`#dashboard-writing-pulse\`)**: Live telemetry for total vault words, chapters, lore entries, and daily word goal progress.
-  - **De-Cluttered Distraction-Free Editor**: Streamlined top bar keeping your focus on prose while secondary tools live cleanly in the Obsidian Activity Ribbon & Status Bar.
-- **🔮 3D Luminescent Galaxy Graph & Codex Web Nodes**:
-  - Radial 3D sphere lighting, specular highlights, and atmospheric corona halos across the Living Galaxy Graph (\`drawLivingGalaxy\`) and Character Relationship Web (\`renderCodexWeb\`).
-- **🗺️ Universe Atlas Floating HUD Docks & Semantic Jewel Pins**:
-  - Frosted-glass floating filter dock (\`.map-floating-filter-dock\`) and coordinate telemetry dock (\`.map-floating-telemetry-dock\`) over a full-bleed cartographic canvas.
-  - 12 bespoke vector landmark icons (\`MAP_PIN_GLYPHS\`) inside jewel-styled map pins.
-- **⚙️ Bento Settings with Instant Filter Search & Live Typography Preview**:
-  - Real-time settings search filter (\`#settings-search-input\`) and interactive manuscript typography preview card (\`#settings-typography-preview\`) for *Lora*, *Inter*, *JetBrains Mono*, and *Playfair Display*.
-- **💎 Docked Obsidian Workspace Views & 100% Local-First Privacy**:
-  - Zero overlay clutter, local \`.spey\` and Markdown exports, and automatic pre-update safety snapshots.
+### ✦ What's New & Improved in v2.3.0
+- **📱 PC & Mobile Material Design 3 Architecture (\`css/mobile-pc-polish.css\`, \`js/author-polish.js\`)**:
+  - Dedicated 5-destination **Mobile Bottom Navigation Bar** (Vault, Home, Graph, Atlas, More) & **8-tool Workspace More Sheet** with live active-state sync.
+  - Smooth **swipe-to-close** mobile sidebar drawer & bottom sheet gestures, **\`--app-dvh\`** virtual keyboard stabilization, 44×44px touch targets, single-line compact mobile status bar, and WCAG-verified contrast across Dark, Light, and Sepia themes.
+- **🔮 Obsidian Graph Pro & Character Codex Web (\`js/obsidian-graph.js\`, \`css/obsidian-graph.css\`)**:
+  - Crisp retina-sharp HiDPI vector nodes sized by connection degree, directional wiki-link arrowheads, smooth **1-hop / 2-hop neighbor focus & dimming (~14%)**, and collision-free zoom-adaptive typography.
+  - **Local Graph vs. Global Graph** toggle, collapsed-by-default **Display & Forces** drawer (live search, filters, 1-click group isolation, physics tuning persisted to \`localStorage\`), and floating Node Inspector (PC corner / Mobile bottom sheet).
+  - Fixed **Character Codex Relationship Web** to 1:1 HiDPI circular nodes with portrait clipping, archetype coloring, hover dimming, and full mobile pinch/pan/drag support.
+- **🗺️ Map Creator Pro & Procedural Cartography Studio (\`js/map-creator-pro.js\`, \`css/map-creator-pro.css\`)**:
+  - **2-Step Guided Map Creation Wizard** with real-time seeded procedural preview across **7 templates** (Fantasy Continent, Island Archipelago, Political Kingdoms, Universe / Galaxy, Star System, City / Citadel, Blank Custom Canvas) and **5 themes**.
+  - Deterministic seeded **2D fBm & ridged-noise procedural cartographer** with anti-aliased coastlines, bathymetry, directional hillshading, mountain chains, winding rivers, spiral galaxies, and orbital star systems.
+  - Toggleable **Square / Hex / Polar Grid**, **Compass Rose**, calibrated **Distance Scale Bar & Measurement Ruler**, **Typography Map Labels**, curved **Vector Routes** (Trade Roads, Rivers, Hyperlanes, War Fronts), 2× composite PNG export, streamlined 52px/54px headers, and a collapsible Mobile Cartography Tools sheet.
+- **✍️ Core Author Ergonomics & Reliability**:
+  - **Universal Smart Quick Switcher (\`Ctrl+K\`)**: Search & jump directly across Notes, \`@\`Characters, \`#\`Timeline Events, \`~\`Atlas Maps, and \`>\`Quick Actions.
+  - **Editor Slash Commands (\`/\`)** & **Obsidian Wiki-Link Autocomplete (\`[[\`)** merging Vault Notes and Codex Characters.
+  - Mobile-native **Stream Timeline** default, Timeline/Codex empty-search recovery, Timeline Edit/Add reliability fixes, Codex portrait removal fix, and rapid toast deduplication.
 
 ### 📦 Downloads & Binaries
-- **Lord.Spey.Setup.2.2.0.exe**: Complete Windows installer (NSIS) with desktop shortcuts & auto-update support.
-- **Lord.Spey.2.2.0.exe**: Portable standalone executable (no installation required).
+- **Lord.Spey.Setup.2.3.0.exe**: Complete Windows installer (NSIS) with desktop shortcuts & auto-update support.
+- **Lord.Spey.2.3.0.exe**: Portable standalone Windows executable (no installation required).
 - **Lord.Spey.apk / app-debug.apk**: Android package for mobile writing and worldbuilding.
 `;
 
@@ -120,49 +119,51 @@ An eye-catching Author Studio upgrade combining a **Native Rust & Tauri v2 Core 
 
   const distDir = path.join(__dirname, '..', 'dist');
 
-  // Ensure Android APK assets in distDir are up to date (from local Gradle output or latest tag CI build)
+  // Ensure Android APK assets are fresh (prefer local Gradle build, otherwise preserve fresh GitHub Actions v2.3.0 APKs)
   const gradleApkPath = path.join(__dirname, '..', 'android', 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk');
+  const hasLocalGradleApk = fs.existsSync(gradleApkPath);
   const apkFiles = ['Lord.Spey.apk', 'app-debug.apk'];
+  const skipRemoteApkUpload = new Set();
+
   for (const apkName of apkFiles) {
     const localApkPath = path.join(distDir, apkName);
-    if (fs.existsSync(gradleApkPath)) {
-      const gradleStat = fs.statSync(gradleApkPath);
-      if (!fs.existsSync(localApkPath) || gradleStat.mtimeMs > fs.statSync(localApkPath).mtimeMs) {
-        fs.copyFileSync(gradleApkPath, localApkPath);
-        console.log(`✓ Synced ${apkName} from local Gradle output (${gradleStat.size} bytes)`);
-      }
-    }
     const existingRemoteApk = (release.assets || []).find(a => a.name === apkName);
-    const localSize = fs.existsSync(localApkPath) ? fs.statSync(localApkPath).size : 0;
-    const needsRemoteSync = !fs.existsSync(localApkPath) || (existingRemoteApk && existingRemoteApk.size !== localSize);
-    if (needsRemoteSync) {
-      console.log(`Synchronizing ${apkName} from release bundle...`);
+    if (hasLocalGradleApk) {
+      const gradleStat = fs.statSync(gradleApkPath);
+      fs.copyFileSync(gradleApkPath, localApkPath);
+      console.log(`✓ Synced fresh ${apkName} from local Gradle output (${gradleStat.size} bytes)`);
+    } else if (existingRemoteApk && existingRemoteApk.size > 1000000) {
+      // Fresh APK was compiled & uploaded by GitHub Actions build-android for this tag — cache locally and preserve it!
+      console.log(`✓ Preserving CI-built ${apkName} on ${tag} (${existingRemoteApk.size} bytes) and caching locally...`);
       try {
-        let apkRes = await fetch(`https://github.com/${repo}/releases/download/${tag}/${apkName}`, { headers, redirect: 'follow' });
-        if (!apkRes.ok && !fs.existsSync(localApkPath)) {
-          apkRes = await fetch(`https://github.com/${repo}/releases/download/v2.1.2/${apkName}`, { headers, redirect: 'follow' });
-        }
+        const apkRes = await fetch(existingRemoteApk.browser_download_url, { headers, redirect: 'follow' });
         if (apkRes.ok) {
           const arrayBuf = await apkRes.arrayBuffer();
           fs.writeFileSync(localApkPath, Buffer.from(arrayBuf));
-          console.log(`✓ Cached ${apkName} locally (${arrayBuf.byteLength} bytes)`);
-        } else {
-          console.warn(`Could not fetch ${apkName}: HTTP ${apkRes.status}`);
+          console.log(`✓ Cached CI-built ${apkName} locally (${arrayBuf.byteLength} bytes)`);
         }
       } catch (dlErr) {
-        console.warn(`Could not download ${apkName}: ${dlErr.message}`);
+        console.warn(`Note: could not cache ${apkName} locally: ${dlErr.message}`);
       }
+      skipRemoteApkUpload.add(apkName);
+    } else if (!fs.existsSync(localApkPath)) {
+      console.error(`❌ Fresh APK not found locally at ${gradleApkPath} or on release ${tag} for ${apkName}`);
+      process.exit(1);
     }
   }
 
   const assetsToUpload = [
-    { file: 'Lord.Spey.Setup.2.2.0.exe', altFile: 'Lord Spey Setup 2.2.0.exe', label: 'Lord.Spey.Setup.2.2.0.exe', contentType: 'application/x-msdos-program' },
-    { file: 'Lord.Spey.2.2.0.exe', altFile: 'Lord Spey 2.2.0.exe', label: 'Lord.Spey.2.2.0.exe', contentType: 'application/x-msdos-program' },
+    { file: 'Lord.Spey.Setup.2.3.0.exe', altFile: 'Lord Spey Setup 2.3.0.exe', label: 'Lord.Spey.Setup.2.3.0.exe', contentType: 'application/x-msdos-program' },
+    { file: 'Lord.Spey.2.3.0.exe', altFile: 'Lord Spey 2.3.0.exe', label: 'Lord.Spey.2.3.0.exe', contentType: 'application/x-msdos-program' },
     { file: 'Lord.Spey.apk', label: 'Lord.Spey.apk', contentType: 'application/vnd.android.package-archive' },
     { file: 'app-debug.apk', label: 'app-debug.apk', contentType: 'application/vnd.android.package-archive' }
   ];
 
   for (const asset of assetsToUpload) {
+    if (skipRemoteApkUpload.has(asset.file)) {
+      console.log(`Skipping re-upload for CI-built ${asset.file} (already live on ${tag}).`);
+      continue;
+    }
     let filePath = path.join(distDir, asset.file);
     if (!fs.existsSync(filePath) && asset.altFile) {
       const altPath = path.join(distDir, asset.altFile);
@@ -216,7 +217,7 @@ An eye-catching Author Studio upgrade combining a **Native Rust & Tauri v2 Core 
     const uploadedAssetNames = (updatedRelease.assets || []).map(a => a.name);
     console.log(`Total release assets on GitHub: ${uploadedAssetNames.length}`);
     uploadedAssetNames.forEach(a => console.log(`  - ${a}`));
-    const expectedAssets = ['Lord.Spey.Setup.2.2.0.exe', 'Lord.Spey.2.2.0.exe', 'Lord.Spey.apk', 'app-debug.apk'];
+    const expectedAssets = ['Lord.Spey.Setup.2.3.0.exe', 'Lord.Spey.2.3.0.exe', 'Lord.Spey.apk', 'app-debug.apk'];
     const norm = n => (n || '').toLowerCase().replace(/[\s.]+/g, '.');
     let allFound = true;
     for (const exp of expectedAssets) {
